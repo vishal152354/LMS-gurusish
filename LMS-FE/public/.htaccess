@@ -1,0 +1,8 @@
+# Single-page app on Apache/LiteSpeed (Hostinger): send unknown paths to index.html.
+# Only used on servers that read .htaccess; RewriteBase must match VITE_BASE_PATH.
+RewriteEngine On
+RewriteBase /vishal/
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /vishal/index.html [L]

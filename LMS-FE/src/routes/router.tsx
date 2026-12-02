@@ -81,4 +81,4 @@ export const router = createBrowserRouter([
   // old links from before the rename
   { path: '/professor/*', element: <LegacyTeacherRedirect /> },
   { path: '*', element: <RouteError notFound /> },
-])
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' })

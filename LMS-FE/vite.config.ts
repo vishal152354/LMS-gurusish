@@ -12,6 +12,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const target = env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:7860'
   return {
+    // Sub-folder hosting, e.g. VITE_BASE_PATH=/vishal/ for gurusish.in/vishal/
+    base: env.VITE_BASE_PATH || '/',
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
     server: {
@@ -25,7 +27,7 @@ export default defineConfig(({ mode }) => {
       }])),
     },
     build: {
-      sourcemap: mode !== 'production',
+      sourcemap: env.VITE_APP_ENV !== 'production',
       rollupOptions: {
         output: {
           // Long-lived vendor chunks, grouped by package, so app releases don't bust them
