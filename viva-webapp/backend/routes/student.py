@@ -62,19 +62,27 @@ async def student_join(req: JoinRequest):
 
     on_roster = conn.execute("SELECT id FROM event_students WHERE roll_number=?", (roll,)).fetchone()
     roster_uploaded = bool(on_roster)
+    # the school whose roster lists this student (the latest test they were added to)
+    sch = conn.execute(
+        """SELECT p.school_id FROM event_students es
+           JOIN viva_events e ON e.id = es.event_id
+           JOIN professors p ON p.id = e.professor_id
+           WHERE es.roll_number=? AND p.school_id IS NOT NULL ORDER BY es.added_at DESC LIMIT 1""", (roll,)).fetchone()
+    school_id = sch["school_id"] if sch else None
 
     if row is None:
         # new student
         conn.execute(
-            "INSERT INTO students (id,roll_number,name,master_folder,total_uploads,created_at,roster_uploaded) VALUES (?,?,?,?,0,?,?)",
-            (student_id, roll, name, str(SESSIONS_ROOT / student_id), _now(), roster_uploaded),
+            "INSERT INTO students (id,roll_number,name,master_folder,total_uploads,created_at,roster_uploaded,school_id) VALUES (?,?,?,?,0,?,?,?)",
+            (student_id, roll, name, str(SESSIONS_ROOT / student_id), _now(), roster_uploaded, school_id),
         )
         conn.commit()
         conn.close()
         return {"student_id": student_id, "name": name, "is_returning": False, "uploads": []}
 
     # returning student — update name/roster in case it changed, then fetch uploads
-    conn.execute("UPDATE students SET name=?, roster_uploaded=? WHERE id=?", (name, roster_uploaded, student_id))
+    conn.execute("UPDATE students SET name=?, roster_uploaded=?, school_id=COALESCE(school_id, ?) WHERE id=?",
+                 (name, roster_uploaded, school_id, student_id))
     conn.commit()
 
     uploads = conn.execute(

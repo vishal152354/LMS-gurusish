@@ -25,7 +25,8 @@ def _safe(filename: str) -> str:
     return re.sub(r"[^a-zA-Z0-9._-]", "_", filename)
 
 
-def store_upload(owner_id: str, owner_name: str, filename: str, raw: bytes, background_tasks) -> dict:
+def store_upload(owner_id: str, owner_name: str, filename: str, raw: bytes, background_tasks,
+                 school_id: str | None = None) -> dict:
     """Save a document into the library and start building its knowledge graph."""
     ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     safe_fn = _safe(filename)
@@ -39,9 +40,9 @@ def store_upload(owner_id: str, owner_name: str, filename: str, raw: bytes, back
     conn.execute(
         """INSERT INTO uploads
            (id, student_id, professor_id, filename, upload_path,
-            okf_bundle_path, graph_path, okf_ready, viva_completed, uploaded_at, display_name, is_library)
-           VALUES (?,NULL,?,?,?,?,?,FALSE,FALSE,?,?,TRUE)""",
-        (upload_id, owner_id, filename, str(dest_path), "", "", datetime.utcnow().isoformat(), filename),
+            okf_bundle_path, graph_path, okf_ready, viva_completed, uploaded_at, display_name, is_library, school_id)
+           VALUES (?,NULL,?,?,?,?,?,FALSE,FALSE,?,?,TRUE,?)""",
+        (upload_id, owner_id, filename, str(dest_path), "", "", datetime.utcnow().isoformat(), filename, school_id),
     )
     conn.commit()
     conn.close()
@@ -101,9 +102,15 @@ def retry_upload(upload_id: str, background_tasks) -> dict:
     return {"ok": True}
 
 
-def list_library() -> list:
+def list_library(school_id: str | None = None) -> list:
+    """Library items of one school (or of every school when school_id is None)."""
     conn = get_conn()
-    rows = conn.execute("SELECT * FROM uploads WHERE is_library=TRUE ORDER BY uploaded_at DESC").fetchall()
+    if school_id:
+        rows = conn.execute("SELECT u.*, s.name AS school_name FROM uploads u LEFT JOIN schools s ON s.id=u.school_id "
+                            "WHERE u.is_library=TRUE AND u.school_id=? ORDER BY u.uploaded_at DESC", (school_id,)).fetchall()
+    else:
+        rows = conn.execute("SELECT u.*, s.name AS school_name FROM uploads u LEFT JOIN schools s ON s.id=u.school_id "
+                            "WHERE u.is_library=TRUE ORDER BY u.uploaded_at DESC").fetchall()
     usage = {}
     for e in conn.execute("SELECT upload_id, upload_ids FROM viva_events").fetchall():
         for uid in event_upload_ids(e):
@@ -124,16 +131,29 @@ def list_library() -> list:
             "label": why or st.get("message", ""),
             "failed": failed,
             "test_count": usage.get(u["id"], 0),
+            "school_id": u["school_id"],
+            "school_name": u["school_name"] or "",
         })
     return out
 
 
-def library_uploads(conn, upload_ids: list) -> list:
-    """The requested library items, in the order given; 404 if any is missing."""
+def upload_school(upload_id: str) -> str | None:
+    """The school a library item belongs to; 404 if it doesn't exist."""
+    conn = get_conn()
+    u = conn.execute("SELECT school_id FROM uploads WHERE id=? AND is_library=TRUE", (upload_id,)).fetchone()
+    conn.close()
+    if not u:
+        raise HTTPException(404, "Content not found")
+    return u["school_id"]
+
+
+def library_uploads(conn, upload_ids: list, school_id: str | None = None) -> list:
+    """The requested library items, in the order given; 404 if any is missing (or, with
+    school_id, belongs to another school)."""
     out = []
     for uid in upload_ids:
         u = conn.execute("SELECT * FROM uploads WHERE id=? AND is_library=TRUE", (uid,)).fetchone()
-        if not u:
+        if not u or (school_id and u["school_id"] and u["school_id"] != school_id):
             raise HTTPException(404, "One of the chosen content items no longer exists.")
         out.append(u)
     return out

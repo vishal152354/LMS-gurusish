@@ -144,6 +144,8 @@ export interface ProfessorLogin {
   token: string
   professor_id: string
   display_name: string
+  school_id?: string | null
+  school_name?: string
 }
 
 export interface ContentItem {
@@ -156,6 +158,8 @@ export interface ContentItem {
   percentage: number
   label: string
   failed?: boolean         // last processing attempt failed or was interrupted
+  school_id?: string | null
+  school_name?: string
   test_count?: number      // tests that use this content
 }
 
@@ -317,17 +321,61 @@ export interface OrchestratorStatus {
 }
 
 // ── Admin ─────────────────────────────────────────────────
-export interface AdminLogin { token: string; admin_id: string; display_name: string }
-export interface AdminStats { teachers: number; students: number; tests: number; attempts: number; content?: number }
+export type AdminRole = 'super' | 'school'
+export interface AdminProfile {
+  admin_id: string
+  username?: string
+  display_name: string
+  role: AdminRole
+  school_id: string | null
+  school_name: string
+}
+export interface AdminLogin extends AdminProfile { token: string }
+export interface AdminStats {
+  teachers: number; students: number; tests: number; attempts: number; content?: number
+  admins?: number; schools?: number      // schools: super admin, all-schools view only
+}
+export interface School {
+  id: string
+  name: string
+  code: string
+  city: string
+  created_at: string
+  admins: number
+  teachers: number
+  students: number
+  content: number
+  tests: number
+  attempts: number
+  average_pct: number | null
+}
+export interface SchoolAdmin {
+  id: string
+  username: string
+  display_name: string
+  role: AdminRole
+  school_id: string | null
+  school_name: string
+  created_at: string
+  is_you: boolean
+}
+export interface NewAccount { username: string; password: string; display_name: string; school_id?: string | null }
 export interface Teacher {
   id: string
   username: string
   display_name: string
   created_at: string
   test_count: number
+  school_id?: string | null
+  school_name?: string
 }
-export interface ManagedStudent { id: string; roll_number: string; name: string; created_at: string; tests_taken: number }
+export interface ManagedStudent {
+  id: string; roll_number: string; name: string; created_at: string; tests_taken: number
+  school_id?: string | null; school_name?: string
+}
 export interface AdminTest {
+  school_id?: string | null
+  school_name?: string
   mode?: TestMode
   event_id: string
   title: string

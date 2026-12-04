@@ -19,20 +19,23 @@ import { adminApi } from '@/services/adminApi'
 import { useAppSelector } from '@/store'
 import type { ContentItem, PipelineStatus } from '@/types/api'
 import { adminChanged } from './adminEvents'
+import { useAdminScope } from './scope'
 
 const ACCEPT = '.pdf,.docx,.txt,.md'
 const MAX_MB = 20
 
 export default function ContentPage() {
   const token = useAppSelector((s) => s.auth.admin!.token)
+  const { schoolId, allSchools } = useAdminScope()
   const [items, setItems] = useState<ContentItem[] | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [status, setStatus] = useState<Record<string, PipelineStatus>>({})
   const [toDelete, setToDelete] = useState<ContentItem | null>(null)
 
   const load = useCallback(async () => {
-    try { setItems(await adminApi.listContent()) } catch (e) { toast.error(apiError(e)) }
-  }, [])
+    setItems(null)
+    try { setItems(await adminApi.listContent(schoolId)) } catch (e) { toast.error(apiError(e)) }
+  }, [schoolId])
   useEffect(() => { load() }, [load])
 
   // Poll processing uploads until they're ready
@@ -58,7 +61,7 @@ export default function ContentPage() {
     if (file.size > MAX_MB * 1024 * 1024) return toast.error(`That file is over ${MAX_MB} MB.`)
     setUploadPct(0)
     try {
-      await adminApi.uploadContent(file, token, setUploadPct)
+      await adminApi.uploadContent(file, token, setUploadPct, schoolId)
       adminChanged()
       toast.success(`“${file.name}” uploaded`, { description: 'Building the knowledge graph — this takes a few minutes.' })
       load()
@@ -89,22 +92,28 @@ export default function ContentPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Content library" description="Upload course material for teachers. Pariksha builds a knowledge graph from each document; teachers tick the content they want when they create a test." />
+      <PageHeader title="Content library" description={allSchools
+        ? 'Course material of every school. Each school’s teachers only see their own school’s library. Choose a school at the top to upload for it.'
+        : 'Upload course material for this school’s teachers. Pariksha builds a knowledge graph from each document; teachers tick the content they want when they create a test.'} />
 
-      <FileDropzone accept={ACCEPT} hint={`PDF, DOCX, TXT or Markdown · up to ${MAX_MB} MB`} disabled={uploadPct !== null} onFile={upload} tour="content-drop">
+      {allSchools ? (
+        <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">
+          To upload, pick a school in the <span className="font-semibold text-foreground">Viewing</span> menu at the top — content always belongs to one school.
+        </CardContent></Card>
+      ) : <FileDropzone accept={ACCEPT} hint={`PDF, DOCX, TXT or Markdown · up to ${MAX_MB} MB`} disabled={uploadPct !== null} onFile={upload} tour="content-drop">
         {uploadPct !== null ? (
           <div className="w-full max-w-sm">
             <p className="mb-3 font-semibold">Uploading… {uploadPct}%</p>
             <Progress value={uploadPct} shimmer />
           </div>
         ) : undefined}
-      </FileDropzone>
+      </FileDropzone>}
 
       <div className="mt-6 flex flex-col gap-3">
         {!items && [0, 1].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
         {items?.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No content yet — upload the first document above.</p>}
         {items?.map((item) => (
-          <ContentRow key={item.upload_id} item={item} status={status[item.upload_id]}
+          <ContentRow key={item.upload_id} item={item} status={status[item.upload_id]} showSchool={allSchools}
             onRenamed={(name) => setItems((xs) => xs?.map((x) => x.upload_id === item.upload_id ? { ...x, display_name: name } : x) ?? null)}
             onDelete={() => setToDelete(item)} onRetry={() => retry(item)} />
         ))}
@@ -124,8 +133,8 @@ export default function ContentPage() {
   )
 }
 
-function ContentRow({ item, status, onRenamed, onDelete, onRetry }: {
-  item: ContentItem; status?: PipelineStatus; onRenamed: (n: string) => void; onDelete: () => void; onRetry: () => void
+function ContentRow({ item, status, onRenamed, onDelete, onRetry, showSchool }: {
+  item: ContentItem; status?: PipelineStatus; showSchool?: boolean; onRenamed: (n: string) => void; onDelete: () => void; onRetry: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(item.display_name)
@@ -171,6 +180,7 @@ function ContentRow({ item, status, onRenamed, onDelete, onRetry }: {
             </div>
           )}
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {showSchool && item.school_name ? <span className="font-semibold text-foreground">{item.school_name} · </span> : null}
             Original: {item.filename} · Uploaded {fromUtc(item.uploaded_at).fromNow()}{item.test_count ? ` · used in ${item.test_count} test${item.test_count === 1 ? '' : 's'}` : ''}
           </p>
           {failed && (

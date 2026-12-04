@@ -158,7 +158,7 @@ function ProfessorForm() {
   async function onSubmit(v: z.infer<typeof professorSchema>) {
     try {
       const res = await professorApi.login(v.username, v.password)
-      dispatch(professorLoggedIn({ token: res.token, id: res.professor_id, displayName: res.display_name }))
+      dispatch(professorLoggedIn({ token: res.token, id: res.professor_id, displayName: res.display_name, schoolName: res.school_name }))
       navigate((loc.state as { from?: string })?.from ?? '/teacher')
     } catch (e) {
       form.setError('password', { message: apiError(e, 'Invalid username or password') })
@@ -199,7 +199,8 @@ function AdminForm() {
   async function onSubmit(v: z.infer<typeof professorSchema>) {
     try {
       const res = await adminApi.login(v.username, v.password)
-      dispatch(adminLoggedIn({ token: res.token, id: res.admin_id, displayName: res.display_name }))
+      dispatch(adminLoggedIn({ token: res.token, id: res.admin_id, displayName: res.display_name,
+        role: res.role, schoolId: res.school_id, schoolName: res.school_name, viewSchool: null }))
       navigate((loc.state as { from?: string })?.from ?? '/admin')
     } catch (e) {
       form.setError('password', { message: apiError(e, 'Invalid username or password') })

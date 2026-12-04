@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { KeyRound, Trash2 } from 'lucide-react'
+import { KeyRound, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -11,27 +8,28 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { fromUtc, initials } from '@/lib/utils'
 import { adminApi } from '@/services/adminApi'
 import { apiError } from '@/services/http'
 import type { Teacher } from '@/types/api'
+import { NewAccountDialog, ResetPasswordDialog } from './AccountDialogs'
 import { adminChanged } from './adminEvents'
-
-const password = z.string().min(8, 'At least 8 characters').max(128)
+import { useAdminScope } from './scope'
 
 export default function TeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[] | null>(null)
   const [resetFor, setResetFor] = useState<Teacher | null>(null)
   const [toDelete, setToDelete] = useState<Teacher | null>(null)
+  const [adding, setAdding] = useState(false)
+  const { schoolId, allSchools } = useAdminScope()
 
   const load = useCallback(async () => {
-    try { setTeachers(await adminApi.listTeachers()) } catch (e) { toast.error(apiError(e)); setTeachers([]) }
-  }, [])
+    setTeachers(null)
+    try { setTeachers(await adminApi.listTeachers(schoolId)) } catch (e) { toast.error(apiError(e)); setTeachers([]) }
+  }, [schoolId])
   useEffect(() => { load() }, [load])
 
   async function remove(t: Teacher) {
@@ -45,18 +43,21 @@ export default function TeachersPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Teachers" description="Every teacher account and how many tests each has made. Reset a password or remove an unused account." />
+      <PageHeader title="Teachers"
+        description={allSchools ? 'Every teacher in every school, and how many tests each has made.' : 'Every teacher account in this school and how many tests each has made. Add a teacher, reset a password or remove an unused account.'}
+        actions={<Button onClick={() => setAdding(true)}><Plus />Add teacher</Button>} />
       <div>
         <Card className="overflow-hidden">
           {!teachers ? (
             <div className="flex flex-col gap-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
           ) : teachers.length === 0 ? (
-            <p className="p-10 text-center text-sm text-muted-foreground">No teacher accounts yet.</p>
+            <p className="p-10 text-center text-sm text-muted-foreground">No teacher accounts yet — add the first one.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Teacher</TableHead><TableHead>Username</TableHead>
+                  {allSchools && <TableHead className="hidden sm:table-cell">School</TableHead>}
                   <TableHead className="text-right">Tests</TableHead>
                   <TableHead className="hidden md:table-cell">Added</TableHead><TableHead className="w-24" />
                 </TableRow>
@@ -71,6 +72,7 @@ export default function TeachersPage() {
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-xs">{t.username}</TableCell>
+                    {allSchools && <TableCell className="hidden sm:table-cell"><Badge>{t.school_name || '—'}</Badge></TableCell>}
                     <TableCell className="text-right tabular">{t.test_count}</TableCell>
                     <TableCell className="hidden text-muted-foreground md:table-cell">{t.created_at ? fromUtc(t.created_at).format('D MMM YYYY') : '—'}</TableCell>
                     <TableCell>
@@ -88,7 +90,9 @@ export default function TeachersPage() {
         </Card>
       </div>
 
-      <ResetPasswordDialog teacher={resetFor} onClose={() => setResetFor(null)} />
+      <ResetPasswordDialog account={resetFor} onClose={() => setResetFor(null)}
+        save={(pw) => adminApi.resetTeacherPassword(resetFor!.id, pw)} />
+      <NewAccountDialog open={adding} kind="teacher" onClose={() => setAdding(false)} onCreated={() => { load(); adminChanged() }} />
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
@@ -106,41 +110,5 @@ export default function TeachersPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
-}
-
-function ResetPasswordDialog({ teacher, onClose }: { teacher: Teacher | null; onClose: () => void }) {
-  const form = useForm<{ password: string }>({ resolver: zodResolver(z.object({ password })), defaultValues: { password: '' } })
-  useEffect(() => { if (teacher) form.reset({ password: '' }) }, [teacher, form])
-
-  async function onSubmit(v: { password: string }) {
-    if (!teacher) return
-    try {
-      await adminApi.resetTeacherPassword(teacher.id, v.password)
-      toast.success(`Password changed for ${teacher.display_name}`)
-      onClose()
-    } catch (e) { form.setError('password', { message: apiError(e) }) }
-  }
-
-  return (
-    <Dialog open={!!teacher} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Reset password</DialogTitle>
-          <DialogDescription>Set a new password for {teacher?.display_name} ({teacher?.username}). Their current sessions will sign out.</DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-            <FormField control={form.control} name="password" render={({ field }) => (
-              <FormItem><FormLabel>New password</FormLabel><FormControl><Input type="password" autoComplete="new-password" {...field} /></FormControl><FormMessage /></FormItem>
-            )} />
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-              <Button type="submit" loading={form.formState.isSubmitting}>Save password</Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
   )
 }

@@ -169,6 +169,8 @@ class PgConnection:
         except Exception:
             pass
 
+DEFAULT_SCHOOL_ID = "school_gurusish"
+
 def _add_col(conn, table, col, defn):
     cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     if col not in cols:
@@ -422,6 +424,14 @@ def init_db():
     _add_col(conn, "viva_events",   "upload_ids",         "TEXT")   # JSON list of library items the paper uses
     _add_col(conn, "uploads",       "is_library",         "INTEGER DEFAULT 0")  # admin content library
     _add_col(conn, "viva_events",   "mode",               "TEXT DEFAULT 'unguided'")  # guided | unguided
+    conn.execute("""CREATE TABLE IF NOT EXISTS schools (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
+        city TEXT NOT NULL DEFAULT '', created_at DATETIME)""")
+    _add_col(conn, "admins",        "role",               "TEXT DEFAULT 'school'")    # super | school
+    _add_col(conn, "admins",        "school_id",          "TEXT")
+    _add_col(conn, "professors",    "school_id",          "TEXT")
+    _add_col(conn, "students",      "school_id",          "TEXT")
+    _add_col(conn, "uploads",       "school_id",          "TEXT")
     # Content teachers uploaded before the admin-managed library becomes library content
     conn.execute("UPDATE uploads SET is_library=1 WHERE professor_id IS NOT NULL AND student_id IS NULL AND COALESCE(is_library,0)=0")
     conn.execute("""CREATE TABLE IF NOT EXISTS active_sessions (
@@ -465,4 +475,18 @@ def _seed(conn):
     elif os.getenv("ADMIN_PASSWORD"):
         # .env is the source of truth for the admin password — changing it there takes effect on restart
         conn.execute("UPDATE admins SET password_hash=? WHERE username=?", (_hash(ADMIN_PASS), ADMIN_USER))
+    conn.commit()
+
+    # ── schools ───────────────────────────────────────────────
+    # The built-in admin is the super admin (sees every school). Everything made before
+    # schools existed belongs to the first school.
+    conn.execute("UPDATE admins SET role='super', school_id=NULL WHERE username=?", (ADMIN_USER,))
+    if not conn.execute("SELECT id FROM schools LIMIT 1").fetchone():
+        conn.execute("INSERT INTO schools (id, name, code, city, created_at) VALUES (?,?,?,?,?)",
+                     (DEFAULT_SCHOOL_ID, "Gurusish Academy", "GURUSISH", "", datetime.utcnow().isoformat()))
+    first = conn.execute("SELECT id FROM schools ORDER BY created_at LIMIT 1").fetchone()[0]
+    conn.execute("UPDATE professors SET school_id=? WHERE school_id IS NULL", (first,))
+    conn.execute("UPDATE uploads SET school_id=? WHERE school_id IS NULL AND is_library", (first,))
+    conn.execute("UPDATE students SET school_id=? WHERE school_id IS NULL", (first,))
+    conn.execute("UPDATE admins SET school_id=? WHERE school_id IS NULL AND role <> 'super'", (first,))
     conn.commit()

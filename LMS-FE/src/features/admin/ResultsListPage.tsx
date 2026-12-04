@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { adminApi } from '@/services/adminApi'
 import { apiError } from '@/services/http'
 import type { AdminTest } from '@/types/api'
+import { useAdminScope } from './scope'
 
 const BAND = (pct: number) => (pct >= 60 ? '#0f9f8f' : pct >= 40 ? '#e8890c' : '#e5484d')
 const ALL = '__all__'
@@ -24,17 +25,21 @@ export default function ResultsListPage() {
   const [tests, setTests] = useState<AdminTest[] | null>(null)
   const [query, setQuery] = useState('')
   const [teacher, setTeacher] = useState(ALL)
+  const { schoolId, allSchools } = useAdminScope()
 
   useEffect(() => {
-    adminApi.listTests().then(setTests).catch((e) => { toast.error(apiError(e)); setTests([]) })
-  }, [])
+    setTests(null)
+    setTeacher(ALL)
+    adminApi.listTests(schoolId).then(setTests).catch((e) => { toast.error(apiError(e)); setTests([]) })
+  }, [schoolId])
 
   const teachers = useMemo(() => [...new Set((tests ?? []).map((t) => t.teacher_name))].sort(), [tests])
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (tests ?? []).filter((t) =>
       (teacher === ALL || t.teacher_name === teacher) &&
-      (!q || t.title.toLowerCase().includes(q) || t.content_name.toLowerCase().includes(q)))
+      (!q || t.title.toLowerCase().includes(q) || t.content_name.toLowerCase().includes(q)
+        || (t.school_name ?? '').toLowerCase().includes(q)))
   }, [tests, query, teacher])
 
   const attempted = shown.filter((t) => t.average_pct !== null)
@@ -46,12 +51,12 @@ export default function ResultsListPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Test results" description="Every teacher’s tests. Open a test to see each student’s marks, the class chart and the answers." />
+      <PageHeader title="Test results" description={`${allSchools ? 'Every test in every school.' : 'Every teacher’s tests in this school.'} Open a test to see each student’s marks, the class chart and the answers.`} />
 
       <div className="flex flex-wrap gap-3">
         <div className="relative min-w-56 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tests or content" className="pl-9" aria-label="Search tests" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={allSchools ? 'Search tests, content or school' : 'Search tests or content'} className="pl-9" aria-label="Search tests" />
         </div>
         <Select value={teacher} onValueChange={setTeacher}>
           <SelectTrigger className="w-56" aria-label="Filter by teacher"><SelectValue /></SelectTrigger>
@@ -120,7 +125,7 @@ export default function ResultsListPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Test</TableHead><TableHead>Teacher</TableHead>
+                <TableHead>Test</TableHead><TableHead>{allSchools ? 'Teacher · school' : 'Teacher'}</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="text-right">Marks</TableHead>
                 <TableHead className="text-right">Completed</TableHead>
@@ -134,7 +139,10 @@ export default function ResultsListPage() {
                     <Link to={t.event_id} className="font-semibold text-accent hover:underline underline-offset-4">{t.title}</Link>
                     <div className="max-w-64 truncate text-xs text-muted-foreground">{t.content_name} · {t.num_questions} questions · {t.mode === 'guided' ? 'Guided' : 'Unguided'}</div>
                   </TableCell>
-                  <TableCell>{t.teacher_name}</TableCell>
+                  <TableCell>
+                    {t.teacher_name}
+                    {allSchools && <div className="text-xs text-muted-foreground">{t.school_name || '—'}</div>}
+                  </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">{moment(t.event_date).format('D MMM YYYY')}</TableCell>
                   <TableCell className="text-right tabular">{t.total_marks}</TableCell>
                   <TableCell className="text-right tabular">{t.completed}<span className="text-muted-foreground"> / {t.roster_count}</span></TableCell>

@@ -18,6 +18,9 @@ const RosterPage = lazy(() => import('@/features/professor/RosterPage'))
 const ResultsPage = lazy(() => import('@/features/professor/ResultsPage'))
 const LivePage = lazy(() => import('@/features/professor/LivePage'))
 const AdminLayout = lazy(() => import('@/features/admin/AdminLayout'))
+const SchoolsPage = lazy(() => import('@/features/admin/SchoolsPage'))
+const AdminsPage = lazy(() => import('@/features/admin/AdminsPage'))
+const AdminHome = lazy(() => import('@/features/admin/AdminHome'))
 const TeachersPage = lazy(() => import('@/features/admin/TeachersPage'))
 const StudentsPage = lazy(() => import('@/features/admin/StudentsPage'))
 const AdminContentPage = lazy(() => import('@/features/admin/ContentPage'))
@@ -70,7 +73,9 @@ export const router = createBrowserRouter([
         path: '/admin',
         element: s(<AdminLayout />),
         children: [
-          { index: true, element: <Navigate to="content" replace /> },
+          { index: true, element: s(<AdminHome />) },
+          { path: 'schools', element: s(<SchoolsPage />) },
+          { path: 'admins', element: s(<AdminsPage />) },
           { path: 'content', element: s(<AdminContentPage />) },
           { path: 'teachers', element: s(<TeachersPage />) },
           { path: 'students', element: s(<StudentsPage />) },

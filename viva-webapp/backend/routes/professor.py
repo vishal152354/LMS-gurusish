@@ -61,13 +61,24 @@ async def professor_login(req: LoginRequest):
     if not prof or not hmac.compare_digest(prof["password_hash"], _hash(req.password)):
         raise HTTPException(401, "Invalid username or password")
     token = _make_token(prof["id"], prof["password_hash"])
-    return {"token": token, "professor_id": prof["id"], "display_name": prof["display_name"]}
+    return {"token": token, "professor_id": prof["id"], "display_name": prof["display_name"],
+            "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"])}
+
+
+def _school_name(school_id) -> str:
+    if not school_id:
+        return ""
+    conn = get_conn()
+    r = conn.execute("SELECT name FROM schools WHERE id=?", (school_id,)).fetchone()
+    conn.close()
+    return r["name"] if r else ""
 
 
 @router.get("/me")
 async def professor_me(token: str):
     prof = _auth(token)
-    return {"professor_id": prof["id"], "username": prof["username"], "display_name": prof["display_name"]}
+    return {"professor_id": prof["id"], "username": prof["username"], "display_name": prof["display_name"],
+            "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"])}
 
 
 # ═══════════════════════════════════════════════════════════
@@ -85,9 +96,9 @@ async def upload_content(token: str = Form(...), file: UploadFile = File(None)):
 
 @router.get("/content")
 async def list_content(token: str):
-    """The content library the admin has uploaded (read-only for teachers)."""
-    _auth(token)
-    return content_library.list_library()
+    """The content library the school's admin has uploaded (read-only for teachers)."""
+    prof = _auth(token)
+    return content_library.list_library(prof["school_id"])
 
 
 # ═══════════════════════════════════════════════════════════
@@ -163,7 +174,7 @@ async def create_event(token: str, req: CreateEventRequest):
 
     conn = get_conn()
     try:
-        uploads = content_library.library_uploads(conn, upload_ids)
+        uploads = content_library.library_uploads(conn, upload_ids, prof["school_id"])
     except HTTPException:
         conn.close()
         raise
@@ -592,6 +603,16 @@ async def upload_roster(
             (str(uuid.uuid4()), event_id, roll, name, email, now),
         )
         added += 1
+        # Rostered students belong to the teacher's school, so its admins see them straight away
+        if conn.execute("SELECT 1 FROM students WHERE id=?", (roll,)).fetchone():
+            conn.execute("UPDATE students SET school_id=?, roster_uploaded=TRUE WHERE id=? AND school_id IS NULL",
+                         (prof["school_id"], roll))
+        else:
+            conn.execute(
+                "INSERT INTO students (id,roll_number,name,master_folder,total_uploads,created_at,roster_uploaded,school_id) "
+                "VALUES (?,?,?,?,0,?,TRUE,?)",
+                (roll, roll, name or roll, "", now, prof["school_id"]),
+            )
         if email:
             students_to_notify.append({"roll": roll, "name": name, "email": email})
 

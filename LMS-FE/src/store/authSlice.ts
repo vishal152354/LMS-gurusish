@@ -1,8 +1,14 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 export interface StudentSession { id: string; roll: string; name: string }
-export interface ProfessorSession { token: string; id: string; displayName: string; avatar?: string | null }
-export interface AdminSession { token: string; id: string; displayName: string }
+export interface ProfessorSession { token: string; id: string; displayName: string; avatar?: string | null; schoolName?: string }
+export interface AdminSession {
+  token: string; id: string; displayName: string
+  role?: 'super' | 'school'          // missing on sessions saved before schools existed (refreshed from /me)
+  schoolId?: string | null
+  schoolName?: string
+  viewSchool?: string | null         // super admin: the school picked in the header filter (null = all)
+}
 
 interface AuthState {
   student: StudentSession | null
@@ -23,10 +29,15 @@ const authSlice = createSlice({
     professorAvatarSet: (s, a: PayloadAction<string | null>) => { if (s.professor) s.professor.avatar = a.payload },
     adminLoggedIn: (s, a: PayloadAction<AdminSession>) => { s.admin = a.payload },
     adminLoggedOut: (s) => { s.admin = null },
+    adminProfileUpdated: (s, a: PayloadAction<Pick<AdminSession, 'displayName' | 'role' | 'schoolId' | 'schoolName'>>) => {
+      if (s.admin) Object.assign(s.admin, a.payload)
+    },
+    adminViewSchoolSet: (s, a: PayloadAction<string | null>) => { if (s.admin) s.admin.viewSchool = a.payload },
   },
 })
 
 export const {
   studentLoggedIn, studentLoggedOut, professorLoggedIn, professorLoggedOut, professorAvatarSet, adminLoggedIn, adminLoggedOut,
+  adminProfileUpdated, adminViewSchoolSet,
 } = authSlice.actions
 export default authSlice.reducer

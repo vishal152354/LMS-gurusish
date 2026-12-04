@@ -230,3 +230,22 @@ CREATE TABLE IF NOT EXISTS prep_progress (
     updated_at timestamptz,
     PRIMARY KEY (student_id, upload_id, kind)
 );
+
+-- ── schools (multi-school portal) ───────────────────────────
+-- A super admin sees every school; a school admin, its teachers, students and content
+-- belong to one school. Tests belong to the school of the teacher who made them.
+CREATE TABLE IF NOT EXISTS schools (
+    id          text PRIMARY KEY,
+    name        text NOT NULL,
+    code        text NOT NULL UNIQUE,
+    city        text NOT NULL DEFAULT '',
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE admins     ADD COLUMN IF NOT EXISTS role      text NOT NULL DEFAULT 'school';   -- super | school
+ALTER TABLE admins     ADD COLUMN IF NOT EXISTS school_id text;
+ALTER TABLE professors ADD COLUMN IF NOT EXISTS school_id text;
+ALTER TABLE students   ADD COLUMN IF NOT EXISTS school_id text;
+ALTER TABLE uploads    ADD COLUMN IF NOT EXISTS school_id text;
+CREATE INDEX IF NOT EXISTS professors_school_idx ON professors (school_id);
+CREATE INDEX IF NOT EXISTS students_school_idx   ON students (school_id);
+CREATE INDEX IF NOT EXISTS uploads_school_idx    ON uploads (school_id);
