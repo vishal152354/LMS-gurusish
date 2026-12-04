@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowRight, Building2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowRight, Award, Building2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -31,6 +31,7 @@ export default function SchoolsPage() {
   const [schools, setSchools] = useState<School[] | null>(null)
   const [editing, setEditing] = useState<School | 'new' | null>(null)
   const [toDelete, setToDelete] = useState<School | null>(null)
+  const [certFor, setCertFor] = useState<School | null>(null)
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
@@ -91,6 +92,18 @@ export default function SchoolsPage() {
                 ))}
               </div>
 
+              <button type="button" onClick={() => setCertFor(s)}
+                className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm transition-colors hover:border-accent/40 hover:bg-accent-soft">
+                <Award className={cn('size-4 shrink-0', s.certificates_enabled ? 'text-accent' : 'text-muted-foreground')} />
+                <span className="flex-1">
+                  Certificates{' '}
+                  {s.certificates_enabled
+                    ? <span className="text-muted-foreground">— teachers can issue them{s.certificate_min_pct > 0 ? ` (score ${s.certificate_min_pct}%+)` : ''}</span>
+                    : <span className="text-muted-foreground">— off</span>}
+                </span>
+                <Badge variant={s.certificates_enabled ? 'success' : 'default'}>{s.certificates_enabled ? 'On' : 'Off'}</Badge>
+              </button>
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm">
                   Average score{' '}
@@ -103,6 +116,7 @@ export default function SchoolsPage() {
         ))}
       </div>
 
+      <CertificateDialog school={certFor} onClose={() => setCertFor(null)} onSaved={load} />
       <SchoolDialog school={editing} onClose={() => setEditing(null)} onSaved={() => { load(); adminChanged() }} />
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
@@ -182,6 +196,64 @@ function SchoolDialog({ school, onClose, onSaved }: { school: School | 'new' | n
             </DialogFooter>
           </form>
         </Form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function CertificateDialog({ school, onClose, onSaved }: { school: School | null; onClose: () => void; onSaved: () => void }) {
+  const [enabled, setEnabled] = useState(false)
+  const [minPct, setMinPct] = useState('0')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    if (school) { setEnabled(school.certificates_enabled); setMinPct(String(school.certificate_min_pct ?? 0)) }
+  }, [school])
+  const pct = Number(minPct)
+  const valid = minPct.trim() !== '' && pct >= 0 && pct <= 100
+
+  async function save() {
+    if (!school || !valid) return
+    setSaving(true)
+    try {
+      await adminApi.setCertificates(school.id, enabled, pct)
+      toast.success(enabled ? `Certificates switched on for ${school.name}` : `Certificates switched off for ${school.name}`)
+      onSaved()
+      onClose()
+    } catch (e) { toast.error('Could not save', { description: apiError(e) }) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Course-completion certificates</DialogTitle>
+          <DialogDescription>
+            When this is on, teachers at {school?.name} can print a certificate for every student who completed one of their tests.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-5">
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
+            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
+            <span>
+              <span className="block text-sm font-semibold">Let teachers generate certificates</span>
+              <span className="block text-xs text-muted-foreground">A “Certificates” button appears on their Results page, and a certificate icon next to each student who qualifies.</span>
+            </span>
+          </label>
+          <div className={cn(!enabled && 'pointer-events-none opacity-50')}>
+            <label htmlFor="cert-min" className="text-sm font-semibold">Minimum score</label>
+            <div className="mt-1.5 flex items-center gap-2">
+              <Input id="cert-min" type="number" min={0} max={100} step={5} value={minPct} onChange={(e) => setMinPct(e.target.value)} className="w-28" />
+              <span className="text-sm text-muted-foreground">%</span>
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">0% gives a certificate to everyone who completed the test; 40% only to those who scored 40% or more.</p>
+            {!valid && <p className="mt-1 text-xs text-destructive-text">Enter a number from 0 to 100.</p>}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button onClick={save} loading={saving} disabled={!valid}>Save</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

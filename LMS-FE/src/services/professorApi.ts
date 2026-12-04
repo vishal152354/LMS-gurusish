@@ -1,13 +1,16 @@
 import { http } from './http'
 import type {
-  ContentItem, CreateEventInput, CreateEventResponse, EditableQuestion, EventDetail, EventQuestions, EventResults, EventSummary,
+  CertificateBatch, CertificateSettings, ContentItem, CreateEventInput, CreateEventResponse, EditableQuestion, EventDetail, EventQuestions, EventResults, EventSummary,
   GenerationProgress, OrchestratorStatus, ProfessorLogin, RosterUploadResponse,
 } from '@/types/api'
 
 export const professorApi = {
   login: (username: string, password: string) =>
     http.post<ProfessorLogin>('/professor/login', { username, password }).then((r) => r.data),
-  me: () => http.get<{ professor_id: string; username: string; display_name: string }>('/professor/me').then((r) => r.data),
+  me: () => http.get<{ professor_id: string; username: string; display_name: string; school_name?: string;
+    certificates?: CertificateSettings }>('/professor/me').then((r) => r.data),
+  certificates: (event_id: string, roll?: string) =>
+    http.get<CertificateBatch>(`/professor/events/${event_id}/certificates`, roll ? { params: { roll } } : undefined).then((r) => r.data),
 
   // content library (read-only; the admin uploads)
   listContent: () => http.get<ContentItem[]>('/professor/content').then((r) => r.data),

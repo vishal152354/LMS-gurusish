@@ -19,6 +19,8 @@ export const adminApi = {
     http.post<{ id: string; name: string; code: string }>('/admin/schools', body).then((r) => r.data),
   updateSchool: (id: string, body: { name: string; city?: string }) =>
     http.patch(`/admin/schools/${encodeURIComponent(id)}`, body).then((r) => r.data),
+  setCertificates: (id: string, enabled: boolean, min_pct: number) =>
+    http.put(`/admin/schools/${encodeURIComponent(id)}/certificates`, { enabled, min_pct }).then((r) => r.data),
   deleteSchool: (id: string) => http.delete(`/admin/schools/${encodeURIComponent(id)}`).then((r) => r.data),
 
   // admins

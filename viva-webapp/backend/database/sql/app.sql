@@ -249,3 +249,6 @@ ALTER TABLE uploads    ADD COLUMN IF NOT EXISTS school_id text;
 CREATE INDEX IF NOT EXISTS professors_school_idx ON professors (school_id);
 CREATE INDEX IF NOT EXISTS students_school_idx   ON students (school_id);
 CREATE INDEX IF NOT EXISTS uploads_school_idx    ON uploads (school_id);
+-- course-completion certificates: the super admin switches them on per school
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS certificates_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS certificate_min_pct  numeric(5,2) NOT NULL DEFAULT 0;

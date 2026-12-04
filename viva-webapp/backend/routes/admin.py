@@ -173,7 +173,10 @@ async def list_schools(token: str):
     else:
         rows = conn.execute("SELECT * FROM schools WHERE id=?", (a["school_id"],)).fetchall()
     out = [{"id": r["id"], "name": r["name"], "code": r["code"], "city": r["city"],
-            "created_at": r["created_at"], **_school_counts(conn, r["id"])} for r in rows]
+            "created_at": r["created_at"],
+            "certificates_enabled": bool(r["certificates_enabled"]),
+            "certificate_min_pct": float(r["certificate_min_pct"] or 0),
+            **_school_counts(conn, r["id"])} for r in rows]
     conn.close()
     return out
 
@@ -217,6 +220,28 @@ async def update_school(school_id: str, token: str, req: SchoolRequest):
     if not cur.rowcount:
         raise HTTPException(404, "School not found")
     return {"ok": True}
+
+
+class CertificateSettings(BaseModel):
+    enabled: bool
+    min_pct: float = 0
+
+
+@router.put("/schools/{school_id}/certificates")
+async def set_certificates(school_id: str, token: str, req: CertificateSettings):
+    """Super admin: let this school's teachers issue course-completion certificates to students
+    who completed a test (scoring at least min_pct percent)."""
+    _require_super(_auth(token))
+    if not 0 <= req.min_pct <= 100:
+        raise HTTPException(400, "The minimum score must be between 0 and 100%.")
+    conn = get_conn()
+    cur = conn.execute("UPDATE schools SET certificates_enabled=?, certificate_min_pct=? WHERE id=?",
+                       (req.enabled, round(req.min_pct, 2), school_id))
+    conn.commit()
+    conn.close()
+    if not cur.rowcount:
+        raise HTTPException(404, "School not found")
+    return {"ok": True, "enabled": req.enabled, "min_pct": round(req.min_pct, 2)}
 
 
 @router.delete("/schools/{school_id}")

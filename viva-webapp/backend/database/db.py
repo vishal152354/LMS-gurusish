@@ -432,6 +432,8 @@ def init_db():
     _add_col(conn, "professors",    "school_id",          "TEXT")
     _add_col(conn, "students",      "school_id",          "TEXT")
     _add_col(conn, "uploads",       "school_id",          "TEXT")
+    _add_col(conn, "schools",       "certificates_enabled", "BOOLEAN DEFAULT FALSE")
+    _add_col(conn, "schools",       "certificate_min_pct",  "REAL DEFAULT 0")
     # Content teachers uploaded before the admin-managed library becomes library content
     conn.execute("UPDATE uploads SET is_library=1 WHERE professor_id IS NOT NULL AND student_id IS NULL AND COALESCE(is_library,0)=0")
     conn.execute("""CREATE TABLE IF NOT EXISTS active_sessions (

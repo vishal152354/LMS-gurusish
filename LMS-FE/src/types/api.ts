@@ -146,6 +146,7 @@ export interface ProfessorLogin {
   display_name: string
   school_id?: string | null
   school_name?: string
+  certificates?: CertificateSettings
 }
 
 export interface ContentItem {
@@ -335,12 +336,38 @@ export interface AdminStats {
   teachers: number; students: number; tests: number; attempts: number; content?: number
   admins?: number; schools?: number      // schools: super admin, all-schools view only
 }
+export interface CertificateSettings { enabled: boolean; min_pct: number }
+export interface Certificate {
+  roll_number: string
+  name: string
+  marks: number
+  max_marks: number
+  percentage: number
+  grade: string | null
+  completed_at: string | null
+  certificate_id: string
+}
+export interface CertificateBatch {
+  event_id: string
+  test_title: string
+  course: string
+  test_date: string
+  teacher_name: string
+  school_name: string
+  school_city: string
+  school_code: string
+  min_pct: number
+  below_minimum: number
+  certificates: Certificate[]
+}
 export interface School {
   id: string
   name: string
   code: string
   city: string
   created_at: string
+  certificates_enabled: boolean
+  certificate_min_pct: number
   admins: number
   teachers: number
   students: number

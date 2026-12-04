@@ -62,23 +62,34 @@ async def professor_login(req: LoginRequest):
         raise HTTPException(401, "Invalid username or password")
     token = _make_token(prof["id"], prof["password_hash"])
     return {"token": token, "professor_id": prof["id"], "display_name": prof["display_name"],
-            "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"])}
+            "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"]),
+            "certificates": _certificate_settings(prof["school_id"])}
 
 
 def _school_name(school_id) -> str:
+    return _school(school_id).get("name", "")
+
+
+def _school(school_id) -> dict:
     if not school_id:
-        return ""
+        return {}
     conn = get_conn()
-    r = conn.execute("SELECT name FROM schools WHERE id=?", (school_id,)).fetchone()
+    r = conn.execute("SELECT * FROM schools WHERE id=?", (school_id,)).fetchone()
     conn.close()
-    return r["name"] if r else ""
+    return dict(r) if r else {}
+
+
+def _certificate_settings(school_id) -> dict:
+    s = _school(school_id)
+    return {"enabled": bool(s.get("certificates_enabled")), "min_pct": float(s.get("certificate_min_pct") or 0)}
 
 
 @router.get("/me")
 async def professor_me(token: str):
     prof = _auth(token)
     return {"professor_id": prof["id"], "username": prof["username"], "display_name": prof["display_name"],
-            "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"])}
+            "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"]),
+            "certificates": _certificate_settings(prof["school_id"])}
 
 
 # ═══════════════════════════════════════════════════════════
@@ -391,6 +402,67 @@ async def get_event(event_id: str, token: str):
         "upload_id":  event["upload_id"],
         "slots":      [dict(s) for s in slots],
         "roster":     [dict(r) for r in roster],
+    }
+
+
+# ── course-completion certificates ────────────────────────────
+
+def certificate_code(session_id: str) -> str:
+    """A short, stable ID printed on a certificate (the same attempt always gets the same code)."""
+    secret = os.getenv("TOKEN_SECRET", "viva-secret-2026")
+    h = hashlib.sha256(f"certificate:{session_id}:{secret}".encode()).hexdigest().upper()
+    return f"PRK-{h[:4]}-{h[4:8]}"
+
+
+@router.get("/events/{event_id}/certificates")
+async def event_certificates(event_id: str, token: str, roll: Optional[str] = None):
+    """Certificates for students who completed this test — only when the super admin has
+    switched certificates on for the teacher's school, and only for scores at or above the
+    school's minimum. `roll` limits it to one student."""
+    prof = _auth(token)
+    settings = _certificate_settings(prof["school_id"])
+    if not settings["enabled"]:
+        raise HTTPException(403, "Certificates aren't switched on for your school. Ask your super admin.")
+    conn = get_conn()
+    e = conn.execute("SELECT * FROM viva_events WHERE id=? AND professor_id=?", (event_id, prof["id"])).fetchone()
+    if not e:
+        conn.close()
+        raise HTTPException(404, "Event not found")
+    max_marks = float(_event_marks(e)[1] or 0)
+    rows = conn.execute(
+        """SELECT s.id AS session_id, s.student_id, s.end_time, s.start_time, m.total, m.grade,
+                  COALESCE(es.name, st.name, s.student_id) AS name
+           FROM viva_sessions s
+           JOIN marks m ON m.session_id = s.id
+           LEFT JOIN event_students es ON es.event_id = s.event_id AND es.roll_number = s.student_id
+           LEFT JOIN students st ON st.id = s.student_id
+           WHERE s.event_id=? AND s.session_status='completed' AND m.total IS NOT NULL
+           ORDER BY s.student_id""", (event_id,)).fetchall()
+    content = content_library.content_names(conn, e)
+    conn.close()
+    school = _school(prof["school_id"])
+    certs, below = [], 0
+    for r in rows:
+        if roll and r["student_id"] != roll.strip().upper():
+            continue
+        total = float(r["total"])
+        pct = round(total / max_marks * 100, 1) if max_marks else 0
+        if pct < settings["min_pct"]:
+            below += 1
+            continue
+        certs.append({
+            "roll_number": r["student_id"], "name": r["name"],
+            "marks": int(total) if total == int(total) else total, "max_marks": int(max_marks) if max_marks == int(max_marks) else max_marks,
+            "percentage": pct, "grade": r["grade"],
+            "completed_at": r["end_time"] or r["start_time"],
+            "certificate_id": certificate_code(r["session_id"]),
+        })
+    return {
+        "event_id": e["id"], "test_title": e["title"], "course": content, "test_date": e["event_date"],
+        "teacher_name": prof["display_name"],
+        "school_name": school.get("name", ""), "school_city": school.get("city", ""), "school_code": school.get("code", ""),
+        "min_pct": settings["min_pct"], "below_minimum": below,
+        "certificates": certs,
     }
 
 

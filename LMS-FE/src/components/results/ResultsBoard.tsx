@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, Download, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { AnswerDonut } from '@/components/AnswerDonut'
@@ -20,11 +20,13 @@ const FILTERS: ('All' | ResultStatus)[] = ['All', 'Completed', 'In Progress', 'N
 
 /** One test's results: stats, class chart, status filters and the per-student table.
  *  Shared by the teacher Results page and the admin console. */
-export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded }: {
+export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, actions, rowAction }: {
   eventId: string
   fetchResults: (eventId: string) => Promise<EventResults>
   exportHref: string
   onLoaded?: (rows: ResultRow[]) => void
+  actions?: ReactNode                              // extra buttons beside Refresh / Export
+  rowAction?: (row: ResultRow) => ReactNode        // e.g. a per-student certificate link
 }) {
   const [rows, setRows] = useState<ResultRow[] | null>(null)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All')
@@ -61,6 +63,7 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded }: {
     <div>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Button variant="outline" size="sm" onClick={() => load(true)} loading={refreshing}><RefreshCw />Refresh</Button>
+        {actions}
         <Button size="sm" asChild><a href={exportHref} download data-tour="results-export"><Download />Export Excel</a></Button>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -93,6 +96,7 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded }: {
               <TableRow>
                 <TableHead>Roll no.</TableHead><TableHead>Name</TableHead><TableHead>Status</TableHead>
                 <TableHead className="text-right">Marks</TableHead><TableHead className="text-center">Grade</TableHead>
+                {rowAction && <TableHead className="w-12"><span className="sr-only">Certificate</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,10 +122,11 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded }: {
                       <TableCell className={cn('text-center font-bold', gradeTone(r, absent))}>
                         {r.grade && r.grade !== '-' ? r.grade : '—'}
                       </TableCell>
+                      {rowAction && <TableCell className="w-12 text-right">{rowAction(r)}</TableCell>}
                     </TableRow>
                     {isOpen && r.breakdown && (
                       <TableRow className="bg-muted/50 hover:bg-muted/50">
-                        <TableCell colSpan={5} className="p-0">
+                        <TableCell colSpan={rowAction ? 6 : 5} className="p-0">
                           <div className="grid gap-6 p-6 animate-fade-up md:grid-cols-[minmax(240px,320px)_1fr]">
                             <AnswerDonut correct={r.breakdown.correct} wrong={r.breakdown.wrong} unanswered={r.breakdown.unanswered}
                               marks={`${r.total} / ${r.max_marks}`} size={140} />

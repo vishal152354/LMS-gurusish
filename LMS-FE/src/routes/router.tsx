@@ -14,6 +14,7 @@ const ResultPage = lazy(() => import('@/features/student/ResultPage'))
 const ContentPage = lazy(() => import('@/features/professor/ContentPage'))
 const EventsPage = lazy(() => import('@/features/professor/EventsPage'))
 const QuestionEditorPage = lazy(() => import('@/features/professor/QuestionEditorPage'))
+const CertificatesPage = lazy(() => import('@/features/professor/CertificatesPage'))
 const RosterPage = lazy(() => import('@/features/professor/RosterPage'))
 const ResultsPage = lazy(() => import('@/features/professor/ResultsPage'))
 const LivePage = lazy(() => import('@/features/professor/LivePage'))
@@ -63,6 +64,8 @@ export const router = createBrowserRouter([
           { path: 'live', element: s(<LivePage />) },
         ],
       },
+      // full-page, printable (no dashboard chrome)
+      { path: '/teacher/certificates/:eventId', element: s(<CertificatesPage />) },
     ],
   },
   {
