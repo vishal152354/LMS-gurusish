@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, FileText, Loader2, Pencil, Trash2, X } from 'lucide-react'
+import { AlertCircle, Check, FileText, Loader2, Pencil, RotateCcw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { FileDropzone } from '@/components/FileDropzone'
 import { PageHeader } from '@/components/PageHeader'
@@ -36,13 +36,14 @@ export default function ContentPage() {
   useEffect(() => { load() }, [load])
 
   // Poll processing uploads until they're ready
-  const processing = (items ?? []).filter((i) => !i.okf_ready).map((i) => i.upload_id).join(',')
+  const processing = (items ?? []).filter((i) => !i.okf_ready && !i.failed).map((i) => i.upload_id).join(',')
   useEffect(() => {
     if (!processing) return
     const ids = processing.split(',')
     const t = window.setInterval(async () => {
       const entries = await Promise.all(ids.map(async (id) => [id, await adminApi.pipelineStatus(id).catch(() => null)] as const))
       setStatus((s) => ({ ...s, ...Object.fromEntries(entries.filter((e): e is readonly [string, PipelineStatus] => !!e[1])) }))
+      if (entries.some(([, v]) => v?.step_name === 'Error')) load()
       if (entries.some(([, v]) => v?.okf_ready)) {
         load()
         entries.filter(([, v]) => v?.okf_ready).forEach(() => toast.success('Content ready — teachers can now build tests from it.'))
@@ -66,6 +67,15 @@ export default function ContentPage() {
     } finally {
       setUploadPct(null)
     }
+  }
+
+  async function retry(item: ContentItem) {
+    try {
+      await adminApi.retryContent(item.upload_id)
+      setStatus((s) => { const n = { ...s }; delete n[item.upload_id]; return n })
+      setItems((xs) => xs?.map((x) => x.upload_id === item.upload_id ? { ...x, failed: false, percentage: 2, label: 'Starting again…' } : x) ?? null)
+      toast.success('Processing again', { description: 'Scanned PDFs take a little longer — each page is read by the AI.' })
+    } catch (e) { toast.error(apiError(e)) }
   }
 
   async function remove(item: ContentItem) {
@@ -96,7 +106,7 @@ export default function ContentPage() {
         {items?.map((item) => (
           <ContentRow key={item.upload_id} item={item} status={status[item.upload_id]}
             onRenamed={(name) => setItems((xs) => xs?.map((x) => x.upload_id === item.upload_id ? { ...x, display_name: name } : x) ?? null)}
-            onDelete={() => setToDelete(item)} />
+            onDelete={() => setToDelete(item)} onRetry={() => retry(item)} />
         ))}
       </div>
 
@@ -114,8 +124,8 @@ export default function ContentPage() {
   )
 }
 
-function ContentRow({ item, status, onRenamed, onDelete }: {
-  item: ContentItem; status?: PipelineStatus; onRenamed: (n: string) => void; onDelete: () => void
+function ContentRow({ item, status, onRenamed, onDelete, onRetry }: {
+  item: ContentItem; status?: PipelineStatus; onRenamed: (n: string) => void; onDelete: () => void; onRetry: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(item.display_name)
@@ -132,8 +142,10 @@ function ContentRow({ item, status, onRenamed, onDelete }: {
     finally { setSaving(false) }
   }
 
+  const failed = !item.okf_ready && (item.failed || status?.step_name === 'Error')
   const pct = status?.percentage ?? item.percentage
-  const label = status?.message || status?.step_name || item.label || 'Queued'
+  const label = (failed ? item.label || status?.message : status?.message || status?.step_name || item.label) || 'Queued'
+  const [retrying, setRetrying] = useState(false)
 
   return (
     <Card>
@@ -161,14 +173,23 @@ function ContentRow({ item, status, onRenamed, onDelete }: {
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
             Original: {item.filename} · Uploaded {fromUtc(item.uploaded_at).fromNow()}{item.test_count ? ` · used in ${item.test_count} test${item.test_count === 1 ? '' : 's'}` : ''}
           </p>
-          {!item.okf_ready && (
+          {failed && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="flex items-center gap-1.5 text-xs text-destructive-text"><AlertCircle className="size-3.5 shrink-0" />{label}</p>
+              <Button size="sm" variant="outline" loading={retrying}
+                onClick={async () => { setRetrying(true); try { await onRetry() } finally { setRetrying(false) } }}>
+                <RotateCcw />Try again
+              </Button>
+            </div>
+          )}
+          {!item.okf_ready && !failed && (
             <div className="mt-3 max-w-md">
               <div className="mb-1.5 flex justify-between text-xs text-muted-foreground"><span>{label}</span><span className="tabular">{pct}%</span></div>
               <Progress value={pct} shimmer />
             </div>
           )}
         </div>
-        {item.okf_ready ? <Badge variant="success">Ready</Badge> : <Badge variant="warning"><Loader2 className="size-3 animate-spin" />Processing</Badge>}
+        {item.okf_ready ? <Badge variant="success">Ready</Badge> : failed ? <Badge variant="destructive">Failed</Badge> : <Badge variant="warning"><Loader2 className="size-3 animate-spin" />Processing</Badge>}
       </CardContent>
     </Card>
   )

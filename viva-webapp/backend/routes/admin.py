@@ -80,6 +80,12 @@ async def upload_content(background_tasks: BackgroundTasks, token: str = Form(..
     return content_library.store_upload(a["id"], a["display_name"] or "Administrator", file.filename, raw, background_tasks)
 
 
+@router.post("/content/{upload_id}/retry")
+async def retry_content(upload_id: str, background_tasks: BackgroundTasks, token: str):
+    _auth(token)
+    return content_library.retry_upload(upload_id, background_tasks)
+
+
 @router.get("/content")
 async def list_content(token: str):
     _auth(token)

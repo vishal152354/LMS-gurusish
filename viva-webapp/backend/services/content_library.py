@@ -13,7 +13,7 @@ from fastapi import HTTPException
 
 from ..database.db import get_conn
 from .hermes_client import hermes_client
-from .okf_pipeline import run_pipeline, get_pipeline_status
+from .okf_pipeline import run_pipeline, get_pipeline_status, _pipeline_state, _set_status
 
 log = logging.getLogger(__name__)
 
@@ -46,17 +46,59 @@ def store_upload(owner_id: str, owner_name: str, filename: str, raw: bytes, back
     conn.commit()
     conn.close()
 
+    _start(upload_id, owner_id, owner_name, filename, dest_path, ts, background_tasks)
+    return {"upload_id": upload_id, "filename": filename, "status_url": f"/student/pipeline/status/{upload_id}"}
+
+
+def _start(upload_id, owner_id, owner_name, filename, dest_path, ts, background_tasks):
+    """Build the knowledge graph in the background; any crash is shown as a failure, not endless 'Processing'."""
+    _set_status(upload_id, 0, "Queued", 2, "Waiting to start")
+
     async def _run():
-        result = await run_pipeline(owner_id, owner_name, filename, str(dest_path), ts, hermes_client, upload_id)
+        try:
+            result = await run_pipeline(owner_id, owner_name, filename, str(dest_path), ts, hermes_client, upload_id)
+        except Exception as e:
+            log.exception("content pipeline failed for %s", upload_id)
+            _set_status(upload_id, 1, "Error", 0, str(e)[:200] if "daily limit" in str(e) else f"Processing failed: {str(e)[:160]}")
+            return
         if result.get("ok"):
             c2 = get_conn()
             c2.execute("UPDATE uploads SET okf_bundle_path=?,graph_path=?,okf_ready=TRUE WHERE id=?",
                        (result["bundle_path"], result["graph_path"], upload_id))
             c2.commit()
             c2.close()
+        elif get_pipeline_status(upload_id).get("step_name") != "Error":
+            _set_status(upload_id, 1, "Error", 0, f"Processing failed: {result.get('error') or 'unknown error'}")
 
     background_tasks.add_task(_run)
-    return {"upload_id": upload_id, "filename": filename, "status_url": f"/student/pipeline/status/{upload_id}"}
+
+
+def _failed(upload_id: str) -> tuple[bool, str]:
+    """Not ready and not running: the last attempt failed, or the server restarted mid-way."""
+    st = _pipeline_state.get(upload_id)
+    if st is None:
+        return True, "Processing was interrupted (the server restarted). Try again."
+    if st.get("step_name") == "Error":
+        return True, st.get("message") or "Processing failed."
+    return False, ""
+
+
+def retry_upload(upload_id: str, background_tasks) -> dict:
+    conn = get_conn()
+    u = conn.execute("SELECT * FROM uploads WHERE id=? AND is_library=TRUE", (upload_id,)).fetchone()
+    conn.close()
+    if not u:
+        raise HTTPException(404, "Content not found")
+    if u["okf_ready"]:
+        return {"ok": True, "already_ready": True}
+    if not _failed(upload_id)[0]:
+        return {"ok": True, "running": True}
+    path = Path(u["upload_path"])
+    if not path.exists():
+        raise HTTPException(410, "The original file is missing — delete this item and upload it again.")
+    ts = upload_id.split("_")[0] + "_" + upload_id.split("_")[1]
+    _start(upload_id, u["professor_id"], "Administrator", u["filename"], path, ts, background_tasks)
+    return {"ok": True}
 
 
 def list_library() -> list:
@@ -70,6 +112,7 @@ def list_library() -> list:
     out = []
     for u in rows:
         st = get_pipeline_status(u["id"])
+        failed, why = (False, "") if u["okf_ready"] else _failed(u["id"])
         out.append({
             "upload_id": u["id"],
             "filename": u["filename"],
@@ -78,7 +121,8 @@ def list_library() -> list:
             "uploaded_at": u["uploaded_at"],
             "step": st.get("step", 0),
             "percentage": st.get("percentage", 0),
-            "label": st.get("label", ""),
+            "label": why or st.get("message", ""),
+            "failed": failed,
             "test_count": usage.get(u["id"], 0),
         })
     return out

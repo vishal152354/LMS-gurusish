@@ -155,6 +155,7 @@ export interface ContentItem {
   step: number
   percentage: number
   label: string
+  failed?: boolean         // last processing attempt failed or was interrupted
   test_count?: number      // tests that use this content
 }
 

@@ -42,6 +42,98 @@ def _extract_pdf(path: str) -> str:
     except Exception as e:
         return f"[PDF extraction error: {e}]"
 
+def _png(width: int, height: int, channels: int, pixels: bytes) -> bytes:
+    """Wrap raw 8-bit gray/RGB rows in a PNG (no image library needed)."""
+    import struct, zlib
+    stride = width * channels
+    rows = b"".join(b"\x00" + pixels[y * stride:(y + 1) * stride] for y in range(height))
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2 if channels == 3 else 0, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b"")
+
+def _page_image(page) -> tuple[str, bytes] | None:
+    """The largest picture on a PDF page as (mime type, bytes), or None."""
+    try:
+        xobjects = page["/Resources"].get_object().get("/XObject")
+        xobjects = xobjects.get_object() if xobjects else {}
+    except Exception:
+        return None
+    best = None
+    for ref in xobjects.values():
+        obj = ref.get_object()
+        if obj.get("/Subtype") != "/Image":
+            continue
+        w, h = int(obj.get("/Width", 0)), int(obj.get("/Height", 0))
+        filters = obj.get("/Filter")
+        filters = [str(f) for f in (filters if isinstance(filters, list) else [filters] if filters else [])]
+        try:
+            if filters == ["/DCTDecode"]:
+                img = ("image/jpeg", obj._data)                 # stored as a JPEG already
+            elif filters == ["/JPXDecode"]:
+                img = ("image/jp2", obj._data)
+            elif int(obj.get("/BitsPerComponent", 8)) == 8 and str(obj.get("/ColorSpace")) in ("/DeviceRGB", "/DeviceGray"):
+                ch = 3 if str(obj.get("/ColorSpace")) == "/DeviceRGB" else 1
+                img = ("image/png", _png(w, h, ch, obj.get_data()))
+            else:
+                continue
+        except Exception:
+            continue
+        if best is None or w * h > best[0]:
+            best = (w * h, img)
+    return best[1] if best else None
+
+OCR_PARALLEL = 3
+
+async def ocr_scanned_pdf(path: str, hermes_client, on_progress=None) -> str:
+    """Read a scanned PDF by sending each page image to the (vision) AI model."""
+    import asyncio, base64, logging
+    from pypdf import PdfReader
+    log = logging.getLogger("okf_pipeline")
+    try:
+        pages = [_page_image(p) for p in PdfReader(path).pages]
+    except Exception as e:
+        log.warning("OCR: could not open %s: %s", path, e)
+        return ""
+    total = len(pages)
+    texts = [""] * total
+    done = 0
+    errors = []
+    sem = asyncio.Semaphore(OCR_PARALLEL)
+
+    async def read(i, img):
+        nonlocal done
+        if img:
+            mime, data = img
+            message = [
+                {"type": "text", "text": "Transcribe all the text on this scanned page exactly, in reading order. "
+                                         "Keep question numbers, marks and symbols. Output only the text."},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}},
+            ]
+            async with sem:
+                for attempt in range(3):
+                    try:
+                        out, _ = await hermes_client._hermes_api(
+                            message, system="You are an OCR engine. Output only the transcribed text of the page.",
+                            timeout=120, max_tokens=4000, fast=True)
+                        texts[i] = out.strip()
+                        break
+                    except Exception as e:
+                        errors.append(str(e))
+                        log.warning("OCR page %d attempt %d failed: %s", i + 1, attempt + 1, e)
+                        if "free-models-per-day" in str(e):
+                            break
+                        await asyncio.sleep(3 * (attempt + 1))
+        done += 1
+        if on_progress:
+            on_progress(done, total)
+
+    await asyncio.gather(*(read(i, img) for i, img in enumerate(pages)))
+    if not any(texts) and any("free-models-per-day" in e for e in errors):
+        raise RuntimeError("The AI's free daily limit has been reached. Try again after 5:30 AM IST, "
+                           "or add credits to the OpenRouter account.")
+    return "\n\n".join(f"[Page {i + 1}]\n{t}" for i, t in enumerate(texts) if t)
+
 def _extract_docx(path: str) -> str:
     try:
         from docx import Document
@@ -102,6 +194,13 @@ async def run_pipeline(
 
     # Step 1 — extract text
     text = extract_text(file_path, filename)
+    if not text.strip() and Path(filename).suffix.lower() == ".pdf":
+        # scanned PDF (pages are photos): have the vision model read each page
+        _set_status(db_upload_id, 1, "Reading scanned pages", 12, "This PDF is scanned — reading the page images...")
+        def _progress(done, total):
+            _set_status(db_upload_id, 1, "Reading scanned pages", 12 + int(12 * done / max(total, 1)),
+                        f"Reading scanned pages — {done} of {total} done...")
+        text = await ocr_scanned_pdf(file_path, hermes_client, _progress)
     if not text.strip():
         _set_status(db_upload_id, 1, "Error", 0, "Could not extract text from file.")
         return {"ok": False, "error": "Empty content"}

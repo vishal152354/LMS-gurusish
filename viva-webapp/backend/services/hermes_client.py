@@ -979,9 +979,31 @@ class HermesClient:
 
     async def chat(self, prompt: str, max_tokens: int = 2000,
                    system: str = "", temperature: float = 0.9) -> str:
-        """One-shot chat used by V1 methods. Routes through Hermes (no skill)."""
-        full = (f"{system}\n\n{prompt}" if system else prompt)
-        response, _ = await self._call(full, session_id=None, timeout=300)
+        """One-shot chat used by V1 methods (e.g. concept extraction for the knowledge graph).
+        Uses the configured model API when there is one; the local hermes CLI is only a fallback."""
+        response = ""
+        if HERMES_API_KEY:
+            last_err = None
+            for attempt in range(3):
+                try:
+                    response, _ = await self._hermes_api(
+                        prompt, system=system or "You are a precise assistant. Follow the instructions exactly.",
+                        timeout=300, max_tokens=max_tokens, fast=True)
+                    break
+                except Exception as e:
+                    last_err = e
+                    _log.warning("chat via API failed (attempt %d): %s", attempt + 1, e)
+                    if "free-models-per-day" in str(e):
+                        break                      # daily quota: retrying now won't help
+                    await asyncio.sleep(3 * (attempt + 1))
+            if not response:
+                if last_err and "free-models-per-day" in str(last_err):
+                    raise RuntimeError("The AI's free daily limit has been reached. Try again after 5:30 AM IST, "
+                                       "or add credits to the OpenRouter account.")
+                raise RuntimeError(f"The AI model did not answer: {last_err}")
+        if not response:
+            full = (f"{system}\n\n{prompt}" if system else prompt)
+            response, _ = await self._call(full, session_id=None, timeout=300)
         clean, _ = self._extract_json_block(response)
         return clean or response
 

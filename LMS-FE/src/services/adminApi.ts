@@ -21,6 +21,7 @@ export const adminApi = {
     http.get<PipelineStatus>(`/student/pipeline/status/${encodeURIComponent(upload_id)}`).then((r) => r.data),
   renameContent: (upload_id: string, display_name: string) =>
     http.patch(`/admin/content/${encodeURIComponent(upload_id)}`, { display_name }).then((r) => r.data),
+  retryContent: (upload_id: string) => http.post(`/admin/content/${encodeURIComponent(upload_id)}/retry`).then((r) => r.data),
   deleteContent: (upload_id: string) => http.delete(`/admin/content/${encodeURIComponent(upload_id)}`).then((r) => r.data),
 
   // teachers
