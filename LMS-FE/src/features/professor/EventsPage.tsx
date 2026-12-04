@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import moment from 'moment'
-import { Link, useSearchParams } from 'react-router'
-import { BarChart3, CalendarDays, Check, ClipboardCheck, GraduationCap, ListChecks, Minus, PenLine, Plus, Shuffle, Sparkles, Trash2, Users } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { BarChart3, CalendarDays, Check, ClipboardCheck, GraduationCap, ListChecks, Minus, PencilLine, PenLine, Plus, Shuffle, Sparkles, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -110,6 +110,7 @@ export default function EventsPage() {
                     <Badge variant={ev.roster_count ? 'accent' : 'warning'}><Users className="size-3" />{ev.roster_count} in roster</Badge>
                     <Badge variant={ev.completed ? 'success' : 'default'}><Check className="size-3" />{ev.completed} completed</Badge>
                     <div className="ml-auto flex gap-1">
+                      <Button asChild size="sm" variant="ghost"><Link to={`/teacher/events/${ev.event_id}/questions`}><PencilLine />Questions</Link></Button>
                       <Button asChild size="sm" variant="ghost"><Link to={`/teacher/roster?event=${ev.event_id}`}><Users />Roster</Link></Button>
                       <Button asChild size="sm" variant="ghost"><Link to={`/teacher/results?event=${ev.event_id}`}><BarChart3 />Results</Link></Button>
                     </div>
@@ -136,6 +137,7 @@ export default function EventsPage() {
 }
 
 function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCreated: () => void }) {
+  const navigate = useNavigate()
   const [progressId, setProgressId] = useState<string | null>(null)
   const [visible, setVisible] = useState(false)
   const progress = useGenerationProgress(progressId)
@@ -178,6 +180,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
       } else {
         toast.success(`${v.mode === 'guided' ? 'Guided' : 'Unguided'} test created`, {
           description: `${r.num_questions} questions, ${r.total_marks} marks.${v.mode === 'guided' ? ' Flashcards are being prepared in the background.' : ''} Add a roster to assign students.`,
+          action: { label: 'Review questions', onClick: () => navigate(`/teacher/events/${r.event_id}/questions`) },
         })
       }
       if (r.reused_from_earlier) {

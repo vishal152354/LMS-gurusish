@@ -187,6 +187,29 @@ export interface EventSummary {
   created_at: string
 }
 
+// The full question paper as the teacher edits it (answers included)
+export interface EditableQuestion {
+  type: QuestionType
+  question: string
+  marks: number
+  explanation?: string
+  options?: string[]          // mcq
+  correct_index?: number      // mcq
+  answer?: string             // fill_blank (the question holds one "____")
+  alternatives?: string[]     // fill_blank
+  left?: string[]             // match: right[i] matches left[i]
+  right?: string[]
+}
+
+export interface EventQuestions {
+  event_id: string
+  title: string
+  mode: TestMode
+  questions: EditableQuestion[]
+  attempts_started: number
+  attempts_completed: number
+}
+
 export interface RosterEntry {
   id: string
   event_id: string

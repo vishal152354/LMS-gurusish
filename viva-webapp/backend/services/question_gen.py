@@ -393,6 +393,68 @@ async def generate_paper(client, graph: dict, summary: str, counts: dict, on_pro
 
 # ── serving and marking ───────────────────────────────────────
 
+# ── teacher edits ─────────────────────────────────────────────
+
+def _marks_value(v) -> float | None:
+    try:
+        m = round(float(v), 2)
+    except (TypeError, ValueError):
+        return None
+    if not 0 < m <= 100:
+        return None
+    return int(m) if m == int(m) else m
+
+
+def validate_edited(o: dict) -> tuple[dict | None, str]:
+    """Check a question a teacher wrote or edited. Returns (clean question, "") or (None, reason)."""
+    if not isinstance(o, dict):
+        return None, "is not a question"
+    t = o.get("type")
+    q = _clean(o.get("question"))
+    marks = _marks_value(o.get("marks"))
+    if marks is None:
+        return None, "needs marks between 0 and 100"
+    expl = _clean(o.get("explanation"))
+    if t == "mcq":
+        opts = [_clean(x) for x in (o.get("options") or [])]
+        if len(q) < 3:
+            return None, "needs the question text"
+        if not 2 <= len(opts) <= 6 or not all(opts):
+            return None, "needs 2 to 6 options, none empty"
+        if len({x.lower() for x in opts}) != len(opts):
+            return None, "has two options that are the same"
+        try:
+            ci = int(o.get("correct_index"))
+        except (TypeError, ValueError):
+            return None, "needs a correct option"
+        if not 0 <= ci < len(opts):
+            return None, "needs a correct option"
+        return {"type": "mcq", "question": q, "options": opts, "correct_index": ci,
+                "explanation": expl, "marks": marks}, ""
+    if t == "fill_blank":
+        q = re.sub(r"_{2,}", BLANK, q)
+        ans = _clean(o.get("answer"))
+        alts = [_clean(a) for a in (o.get("alternatives") or []) if _clean(a)]
+        if q.count(BLANK) != 1:
+            return None, "needs exactly one blank, written as ____"
+        if len(q.replace(BLANK, "").strip()) < 3:
+            return None, "needs a sentence around the blank"
+        if not ans:
+            return None, "needs the answer"
+        return {"type": "fill_blank", "question": q, "answer": ans, "alternatives": alts[:10],
+                "explanation": expl, "marks": marks}, ""
+    if t == "match":
+        left = [_clean(x) for x in (o.get("left") or [])]
+        right = [_clean(x) for x in (o.get("right") or [])]
+        if len(left) != len(right) or not 2 <= len(left) <= 6 or not all(left) or not all(right):
+            return None, "needs 2 to 6 complete pairs"
+        if len({x.lower() for x in left}) != len(left) or len({x.lower() for x in right}) != len(right):
+            return None, "has two items that are the same in one column"
+        return {"type": "match", "question": q or "Match each item on the left with the right one.",
+                "left": left, "right": right, "explanation": expl, "marks": marks}, ""
+    return None, "has an unknown question type"
+
+
 def qtype(q: dict) -> str:
     return q.get("type") or "mcq"
 

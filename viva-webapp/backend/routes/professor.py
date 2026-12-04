@@ -383,6 +383,74 @@ async def get_event(event_id: str, token: str):
     }
 
 
+# ── edit the generated question paper ─────────────────────────
+
+class QuestionsUpdate(BaseModel):
+    questions: list
+
+
+def _attempt_counts(conn, event_id: str) -> tuple[int, int]:
+    started = conn.execute("SELECT COUNT(*) FROM viva_sessions WHERE event_id=?", (event_id,)).fetchone()[0]
+    done = conn.execute("SELECT COUNT(*) FROM viva_sessions WHERE event_id=? AND session_status='completed'",
+                        (event_id,)).fetchone()[0]
+    return started, done
+
+
+@router.get("/events/{event_id}/questions")
+async def get_event_questions(event_id: str, token: str):
+    """The full paper, answers included, for the teacher to review and edit."""
+    prof = _auth(token)
+    conn = get_conn()
+    e = conn.execute("SELECT * FROM viva_events WHERE id=? AND professor_id=?", (event_id, prof["id"])).fetchone()
+    if not e:
+        conn.close()
+        raise HTTPException(404, "Event not found")
+    started, done = _attempt_counts(conn, event_id)
+    conn.close()
+    type_marks, _ = _event_marks(e)
+    mpq = e["marks_per_question"] or 1
+    questions = json.loads(e["questions_json"]) if e["questions_json"] else []
+    for q in questions:
+        q.setdefault("type", "mcq")
+        q.setdefault("marks", type_marks.get(q["type"], mpq))
+    return {"event_id": e["id"], "title": e["title"], "mode": mode_of(e),
+            "questions": questions, "attempts_started": started, "attempts_completed": done}
+
+
+@router.put("/events/{event_id}/questions")
+async def update_event_questions(event_id: str, req: QuestionsUpdate, token: str):
+    """Replace the paper with the teacher's edited version. Attempts already started keep the
+    copy they began with; students who start after this get the new paper."""
+    prof = _auth(token)
+    if not req.questions:
+        raise HTTPException(400, "A test needs at least one question.")
+    if len(req.questions) > 200:
+        raise HTTPException(400, "A test can have at most 200 questions.")
+    clean, problems = [], []
+    for i, raw in enumerate(req.questions, 1):
+        q, why = question_gen.validate_edited(raw)
+        if q:
+            clean.append(q)
+        else:
+            problems.append(f"Question {i} {why}.")
+    if problems:
+        raise HTTPException(400, " ".join(problems[:5]) + (" …" if len(problems) > 5 else ""))
+    conn = get_conn()
+    e = conn.execute("SELECT * FROM viva_events WHERE id=? AND professor_id=?", (event_id, prof["id"])).fetchone()
+    if not e:
+        conn.close()
+        raise HTTPException(404, "Event not found")
+    counts = {t: sum(1 for q in clean if question_gen.qtype(q) == t) for t in question_gen.TYPES}
+    total = question_gen.paper_total(clean)
+    conn.execute("UPDATE viva_events SET questions_json=?, num_questions=?, question_types=?, total_marks=? WHERE id=?",
+                 (json.dumps(clean), len(clean), json.dumps(counts), total, event_id))
+    conn.commit()
+    started, done = _attempt_counts(conn, event_id)
+    conn.close()
+    return {"ok": True, "num_questions": len(clean), "total_marks": total, "question_types": counts,
+            "attempts_started": started}
+
+
 @router.delete("/events/{event_id}")
 async def delete_event(event_id: str, token: str):
     prof = _auth(token)

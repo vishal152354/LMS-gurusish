@@ -1,6 +1,6 @@
 import { http } from './http'
 import type {
-  ContentItem, CreateEventInput, CreateEventResponse, EventDetail, EventResults, EventSummary,
+  ContentItem, CreateEventInput, CreateEventResponse, EditableQuestion, EventDetail, EventQuestions, EventResults, EventSummary,
   GenerationProgress, OrchestratorStatus, ProfessorLogin, RosterUploadResponse,
 } from '@/types/api'
 
@@ -20,6 +20,10 @@ export const professorApi = {
     http.post<CreateEventResponse>('/professor/events', input, { timeout: 0 }).then((r) => r.data),
   generationProgress: (progress_id: string) =>
     http.get<GenerationProgress>(`/professor/events/progress/${encodeURIComponent(progress_id)}`).then((r) => r.data),
+  questions: (event_id: string) => http.get<EventQuestions>(`/professor/events/${event_id}/questions`).then((r) => r.data),
+  saveQuestions: (event_id: string, questions: EditableQuestion[]) =>
+    http.put<{ ok: boolean; num_questions: number; total_marks: number; attempts_started: number }>(
+      `/professor/events/${event_id}/questions`, { questions }).then((r) => r.data),
   deleteEvent: (event_id: string) => http.delete(`/professor/events/${event_id}`).then((r) => r.data),
 
   // roster + results
