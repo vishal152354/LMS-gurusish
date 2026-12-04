@@ -51,7 +51,7 @@ export default function AdminLayout() {
     return () => window.removeEventListener(ADMIN_CHANGED, load)
   }, [schoolId])
 
-  const logout = () => { dispatch(adminLoggedOut()); navigate('/?role=admin') }
+  const logout = () => { dispatch(adminLoggedOut()); navigate(isSuper ? '/?role=super' : '/?role=admin') }
 
   const nav = [
     ...(isSuper ? [{ to: 'schools', label: 'Schools', icon: Building2 }] : []),

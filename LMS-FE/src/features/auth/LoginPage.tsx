@@ -43,15 +43,17 @@ export default function LoginPage() {
   const [params, setParams] = useSearchParams()
   // ?role=professor is the pre-rename link for teachers
   const param = params.get('role')
-  const role = param === 'teacher' || param === 'professor' ? 'teacher' : param === 'admin' ? 'admin' : 'student'
+  const role = param === 'teacher' || param === 'professor' ? 'teacher'
+    : param === 'admin' ? 'admin' : param === 'super' ? 'super' : 'student'
+  const isAdminTab = role === 'admin' || role === 'super'
   const { student, professor, admin } = useAppSelector((s) => s.auth)
   const loc = useLocation()
-  useTour('login', !(role === 'student' && student) && !(role === 'teacher' && professor) && !(role === 'admin' && admin))
+  useTour('login', !(role === 'student' && student) && !(role === 'teacher' && professor) && !(isAdminTab && admin))
 
   // Already signed in as the role being shown → go straight in
   if (role === 'student' && student) return <Navigate to="/student" replace />
   if (role === 'teacher' && professor) return <Navigate to={(loc.state as { from?: string })?.from ?? '/teacher'} replace />
-  if (role === 'admin' && admin) return <Navigate to={(loc.state as { from?: string })?.from ?? '/admin'} replace />
+  if (isAdminTab && admin) return <Navigate to={(loc.state as { from?: string })?.from ?? '/admin'} replace />
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -88,15 +90,17 @@ export default function LoginPage() {
               <h2 className="text-center font-display text-2xl font-bold">Welcome!</h2>
               <p className="mt-1 text-center text-sm text-muted-foreground">Choose how you’re using Pariksha today.</p>
               <Tabs value={role} onValueChange={(v) => setParams(v === 'student' ? {} : { role: v }, { replace: true })} className="mt-6">
-                <TabsList className="grid w-full grid-cols-3" data-tour="login-role">
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4" data-tour="login-role">
                   <TabsTrigger value="student" className="px-2"><GraduationCap />Student</TabsTrigger>
                   <TabsTrigger value="teacher" className="px-2"><UserRound />Teacher</TabsTrigger>
-                  <TabsTrigger value="admin" className="px-2"><UserCog />Admin</TabsTrigger>
+                  <TabsTrigger value="admin" className="px-2"><UserCog />School admin</TabsTrigger>
+                  <TabsTrigger value="super" className="px-2"><ShieldCheck />Super admin</TabsTrigger>
                 </TabsList>
                 <div data-tour="login-form">
                   <TabsContent value="student"><StudentForm /></TabsContent>
                   <TabsContent value="teacher"><ProfessorForm /></TabsContent>
-                  <TabsContent value="admin"><AdminForm /></TabsContent>
+                  <TabsContent value="admin"><AdminForm kind="school" /></TabsContent>
+                  <TabsContent value="super"><AdminForm kind="super" /></TabsContent>
                 </div>
               </Tabs>
             </CardContent>
@@ -188,7 +192,8 @@ function ProfessorForm() {
   )
 }
 
-function AdminForm() {
+/** One admin login, two tabs: each only accepts its own kind of account. */
+function AdminForm({ kind }: { kind: 'school' | 'super' }) {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const loc = useLocation()
@@ -199,6 +204,12 @@ function AdminForm() {
   async function onSubmit(v: z.infer<typeof professorSchema>) {
     try {
       const res = await adminApi.login(v.username, v.password)
+      if (res.role !== kind) {
+        form.setError('username', { message: res.role === 'super'
+          ? 'This is the super admin account — sign in on the Super admin tab.'
+          : 'This is a school admin account — sign in on the School admin tab.' })
+        return
+      }
       dispatch(adminLoggedIn({ token: res.token, id: res.admin_id, displayName: res.display_name,
         role: res.role, schoolId: res.school_id, schoolName: res.school_name, viewSchool: null }))
       navigate((loc.state as { from?: string })?.from ?? '/admin')
@@ -212,7 +223,7 @@ function AdminForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <FormField control={form.control} name="username" render={({ field }) => (
           <FormItem>
-            <FormLabel>Admin username</FormLabel>
+            <FormLabel>{kind === 'super' ? 'Super admin username' : 'School admin username'}</FormLabel>
             <FormControl><Input autoComplete="username" {...field} /></FormControl>
             <FormMessage />
           </FormItem>
@@ -224,7 +235,10 @@ function AdminForm() {
             <FormMessage />
           </FormItem>
         )} />
-        <Button type="submit" size="lg" className="mt-2" loading={form.formState.isSubmitting}>Sign in as admin</Button>
+        <Button type="submit" size="lg" className="mt-2" loading={form.formState.isSubmitting}>{kind === 'super' ? 'Sign in as super admin' : 'Sign in as school admin'}</Button>
+        <p className="text-center text-xs text-muted-foreground">
+          {kind === 'super' ? 'Manages every school on the portal.' : 'Manages one school’s teachers, students, content and results.'}
+        </p>
       </form>
     </Form>
   )
