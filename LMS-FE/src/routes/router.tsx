@@ -10,6 +10,7 @@ import ProfessorLayout from '@/features/professor/ProfessorLayout'
 // Heavier screens load on demand
 const TestsPage = lazy(() => import('@/features/student/TestsPage'))
 const TakeTestPage = lazy(() => import('@/features/student/TakeTestPage'))
+const StudentCertificatePage = lazy(() => import('@/features/student/CertificatePage'))
 const ResultPage = lazy(() => import('@/features/student/ResultPage'))
 const ContentPage = lazy(() => import('@/features/professor/ContentPage'))
 const EventsPage = lazy(() => import('@/features/professor/EventsPage'))
@@ -45,6 +46,8 @@ export const router = createBrowserRouter([
           { path: 'result/:eventId', element: s(<ResultPage />) },
         ],
       },
+      // full-page, printable (no dashboard chrome)
+      { path: '/student/certificate/:eventId', element: s(<StudentCertificatePage />) },
     ],
   },
   {

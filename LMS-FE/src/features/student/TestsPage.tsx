@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { BookOpen, CheckCircle2, Clock, FileText, GraduationCap, Maximize, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, Clock, FileText, GraduationCap, Maximize, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -146,9 +146,16 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
                 <span className="font-semibold tabular">{test.score ?? 0} / {test.max_marks}</span>
                 {test.grade && <span className="text-muted-foreground">· {test.grade}</span>}
               </span>
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
-              </Button>
+              <div className="flex gap-2">
+                {test.certificate && (
+                  <Button asChild size="sm">
+                    <Link to={`/student/certificate/${test.event_id}`}><Award />Certificate</Link>
+                  </Button>
+                )}
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
+                </Button>
+              </div>
             </>
           ) : (
             <Button className="w-full" onClick={onStart} disabled={!test.ready}>{test.ready ? 'Start test' : 'Being prepared…'}</Button>

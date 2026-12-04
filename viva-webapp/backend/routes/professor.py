@@ -414,21 +414,24 @@ def certificate_code(session_id: str) -> str:
     return f"PRK-{h[:4]}-{h[4:8]}"
 
 
-@router.get("/events/{event_id}/certificates")
-async def event_certificates(event_id: str, token: str, roll: Optional[str] = None):
-    """Certificates for students who completed this test — only when the super admin has
-    switched certificates on for the teacher's school, and only for scores at or above the
-    school's minimum. `roll` limits it to one student."""
-    prof = _auth(token)
-    settings = _certificate_settings(prof["school_id"])
-    if not settings["enabled"]:
-        raise HTTPException(403, "Certificates aren't switched on for your school. Ask your super admin.")
-    conn = get_conn()
-    e = conn.execute("SELECT * FROM viva_events WHERE id=? AND professor_id=?", (event_id, prof["id"])).fetchone()
-    if not e:
-        conn.close()
-        raise HTTPException(404, "Event not found")
+def certificate_eligible(e, total, school_id) -> bool:
+    """Whether a finished attempt with these marks earns a certificate at this school."""
+    st = _certificate_settings(school_id)
+    if not st["enabled"] or total is None:
+        return False
     max_marks = float(_event_marks(e)[1] or 0)
+    return bool(max_marks) and float(total) / max_marks * 100 >= st["min_pct"]
+
+
+def build_certificates(e, school_id, teacher_name: str, roll: Optional[str] = None) -> dict:
+    """Certificates for students who completed test `e` at or above the school's minimum score
+    (403 when the super admin hasn't switched certificates on for the school). `roll` limits
+    it to one student. Shared by the teacher and student endpoints."""
+    settings = _certificate_settings(school_id)
+    if not settings["enabled"]:
+        raise HTTPException(403, "Certificates aren't switched on for this school.")
+    max_marks = float(_event_marks(e)[1] or 0)
+    conn = get_conn()
     rows = conn.execute(
         """SELECT s.id AS session_id, s.student_id, s.end_time, s.start_time, m.total, m.grade,
                   COALESCE(es.name, st.name, s.student_id) AS name
@@ -437,10 +440,10 @@ async def event_certificates(event_id: str, token: str, roll: Optional[str] = No
            LEFT JOIN event_students es ON es.event_id = s.event_id AND es.roll_number = s.student_id
            LEFT JOIN students st ON st.id = s.student_id
            WHERE s.event_id=? AND s.session_status='completed' AND m.total IS NOT NULL
-           ORDER BY s.student_id""", (event_id,)).fetchall()
+           ORDER BY s.student_id""", (e["id"],)).fetchall()
     content = content_library.content_names(conn, e)
     conn.close()
-    school = _school(prof["school_id"])
+    school = _school(school_id)
     certs, below = [], 0
     for r in rows:
         if roll and r["student_id"] != roll.strip().upper():
@@ -452,18 +455,33 @@ async def event_certificates(event_id: str, token: str, roll: Optional[str] = No
             continue
         certs.append({
             "roll_number": r["student_id"], "name": r["name"],
-            "marks": int(total) if total == int(total) else total, "max_marks": int(max_marks) if max_marks == int(max_marks) else max_marks,
+            "marks": int(total) if total == int(total) else total,
+            "max_marks": int(max_marks) if max_marks == int(max_marks) else max_marks,
             "percentage": pct, "grade": r["grade"],
             "completed_at": r["end_time"] or r["start_time"],
             "certificate_id": certificate_code(r["session_id"]),
         })
     return {
         "event_id": e["id"], "test_title": e["title"], "course": content, "test_date": e["event_date"],
-        "teacher_name": prof["display_name"],
+        "teacher_name": teacher_name,
         "school_name": school.get("name", ""), "school_city": school.get("city", ""), "school_code": school.get("code", ""),
         "min_pct": settings["min_pct"], "below_minimum": below,
         "certificates": certs,
     }
+
+
+@router.get("/events/{event_id}/certificates")
+async def event_certificates(event_id: str, token: str, roll: Optional[str] = None):
+    """The teacher's certificates for one of their tests."""
+    prof = _auth(token)
+    if not _certificate_settings(prof["school_id"])["enabled"]:
+        raise HTTPException(403, "Certificates aren't switched on for your school. Ask your super admin.")
+    conn = get_conn()
+    e = conn.execute("SELECT * FROM viva_events WHERE id=? AND professor_id=?", (event_id, prof["id"])).fetchone()
+    conn.close()
+    if not e:
+        raise HTTPException(404, "Event not found")
+    return build_certificates(e, prof["school_id"], prof["display_name"], roll)
 
 
 # ── edit the generated question paper ─────────────────────────

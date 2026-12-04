@@ -402,9 +402,38 @@ async def my_tests(roll_number: str):
             "attempted":     mark is not None,
             "score":         mark["total"] if mark else None,
             "grade":         mark["grade"] if mark else None,
+            "certificate":   bool(mark) and _has_certificate(conn, e["event_id"], mark["total"]),
         })
     conn.close()
     return {"tests": tests}
+
+
+def _has_certificate(conn, event_id: str, total) -> bool:
+    """A finished attempt earns a certificate when the teacher's school has certificates switched
+    on (by the super admin) and the score meets the school's minimum."""
+    from .professor import certificate_eligible
+    e = conn.execute("SELECT e.*, p.school_id AS teacher_school FROM viva_events e "
+                     "JOIN professors p ON p.id = e.professor_id WHERE e.id=?", (event_id,)).fetchone()
+    return bool(e) and certificate_eligible(e, total, e["teacher_school"])
+
+
+@router.get("/certificate/{event_id}")
+async def my_certificate(event_id: str, roll_number: str):
+    """A student's own course-completion certificate for a test they completed."""
+    from .professor import build_certificates
+    roll = roll_number.strip().upper()
+    conn = get_conn()
+    e = conn.execute("SELECT e.*, p.school_id AS teacher_school, p.display_name AS teacher_name FROM viva_events e "
+                     "JOIN professors p ON p.id = e.professor_id WHERE e.id=?", (event_id,)).fetchone()
+    on_roster = conn.execute("SELECT 1 FROM event_students WHERE event_id=? AND roll_number=?", (event_id, roll)).fetchone()
+    conn.close()
+    if not e or not on_roster:
+        raise HTTPException(404, "Test not found")
+    batch = build_certificates(e, e["teacher_school"], e["teacher_name"] or "Teacher", roll)
+    if not batch["certificates"]:
+        raise HTTPException(404, "There's no certificate for this test — it needs a completed attempt"
+                            + (f" scoring at least {batch['min_pct']:g}%." if batch["min_pct"] else "."))
+    return batch
 
 
 # ──────────────────────────────────────────────────────────────

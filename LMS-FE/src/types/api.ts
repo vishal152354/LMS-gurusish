@@ -37,6 +37,7 @@ export interface StudentTest {
   attempted: boolean
   score: number | null
   grade: string | null
+  certificate?: boolean      // a course-completion certificate is available to download
 }
 
 export interface Flashcard {

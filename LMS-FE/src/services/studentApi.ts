@@ -1,10 +1,12 @@
 import { http } from './http'
-import type { AnswerInput, AnswerResponse, FlashcardDeck, JoinResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
+import type { AnswerInput, CertificateBatch, AnswerResponse, FlashcardDeck, JoinResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
 
 export const studentApi = {
   join: (roll_number: string, name: string) =>
     http.post<JoinResponse>('/student/join', { roll_number, name }).then((r) => r.data),
 
+  certificate: (event_id: string, roll_number: string) =>
+    http.get<CertificateBatch>(`/student/certificate/${encodeURIComponent(event_id)}`, { params: { roll_number } }).then((r) => r.data),
   myTests: (roll_number: string) =>
     http.get<{ tests: StudentTest[] }>('/student/my-tests', { params: { roll_number, t: Date.now() } }).then((r) => r.data.tests),
 
