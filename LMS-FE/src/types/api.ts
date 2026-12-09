@@ -38,6 +38,7 @@ export interface StudentTest {
   score: number | null
   grade: string | null
   certificate?: boolean      // a course-completion certificate is available to download
+  voice?: VoiceSettings | null   // voice assessment: the teacher's Voice Practice settings
 }
 
 export interface Flashcard {
@@ -175,6 +176,7 @@ export interface PipelineStatus {
 
 export interface EventSummary {
   mode?: TestMode
+  voice?: VoiceSettings | null
   event_id: string
   title: string
   upload_id: string
@@ -235,6 +237,7 @@ export interface EventDetail {
 }
 
 export interface CreateEventInput {
+  voice?: VoiceSettingsInput
   upload_ids?: string[]
   mode: TestMode
   title: string
@@ -272,6 +275,55 @@ export interface RosterUploadResponse {
   warning?: string
 }
 
+// ── Voice assessments (sung on the Gurusish Music Platform) ──
+/** The Voice Practice settings a teacher fixes for a voice assessment. */
+export interface VoiceSettings {
+  raga: string; raga_name: string
+  principal_index: number; middle_note: string
+  key: string; pitch: number
+  bpm: number
+  program: string; program_name: string
+  strictness: 'gentle' | 'standard' | 'strict'; strictness_name: string
+  drone: boolean
+  feedback: boolean
+}
+export interface VoiceSettingsInput {
+  raga: string; principal_index: number; key: string; bpm: number; program: string
+  strictness: VoiceSettings['strictness']; drone: boolean
+}
+export interface VoiceOptions {
+  ragas: { value: string; label: string; default_middle: number; middle_notes: { value: number; label: string }[] }[]
+  keys: { value: string; label: string }[]
+  programs: { value: string; label: string }[]
+  strictness: { value: VoiceSettings['strictness']; label: string }[]
+}
+/** How one swara went (from the music platform's per-note scoring). */
+export interface SwaraStat { name: string; octave: number; n: number; score: number; offset: number | null; inTune: number }
+/** What was sung, stored with a voice assessment attempt. */
+export interface VoiceDetails {
+  score: number
+  notes: number
+  raga?: string | null
+  middle_note?: string | null
+  bpm?: number | null
+  duration_sec?: number | null
+  completed_routine?: boolean | null
+  settings?: VoiceSettings | null
+  swara_stats?: SwaraStat[]
+}
+export interface VoiceResult {
+  event_id: string
+  title: string
+  teacher_name: string
+  score: number
+  max_marks: number
+  grade: string
+  completed_at: string | null
+  settings: VoiceSettings | null
+  voice: VoiceDetails
+  certificate: boolean
+}
+
 export interface AnswerBreakdown {
   correct: number
   wrong: number
@@ -279,6 +331,7 @@ export interface AnswerBreakdown {
   questions: {
     number: number; type?: QuestionType; question: string; chosen: string | null; correct_option: string
     is_correct: boolean; marks_awarded?: number; max_marks?: number; pairs?: MatchPair[] | null
+    voice?: VoiceDetails | null
   }[] | null
 }
 

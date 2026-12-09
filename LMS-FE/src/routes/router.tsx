@@ -11,6 +11,7 @@ import ProfessorLayout from '@/features/professor/ProfessorLayout'
 const TestsPage = lazy(() => import('@/features/student/TestsPage'))
 const TakeTestPage = lazy(() => import('@/features/student/TakeTestPage'))
 const StudentCertificatePage = lazy(() => import('@/features/student/CertificatePage'))
+const VoiceResultPage = lazy(() => import('@/features/student/VoiceResultPage'))
 const ResultPage = lazy(() => import('@/features/student/ResultPage'))
 const ContentPage = lazy(() => import('@/features/professor/ContentPage'))
 const EventsPage = lazy(() => import('@/features/professor/EventsPage'))
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
           { index: true, element: s(<TestsPage />) },
           { path: 'test/:eventId', element: s(<TakeTestPage />) },
           { path: 'result/:eventId', element: s(<ResultPage />) },
+          { path: 'voice-result/:eventId', element: s(<VoiceResultPage />) },
         ],
       },
       // full-page, printable (no dashboard chrome)

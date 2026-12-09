@@ -38,7 +38,7 @@ export default function TestsPage() {
       const { token } = await studentApi.voiceStart(t.event_id, student.roll)
       const api = env.apiBaseUrl || window.location.origin          // dev: the Vite proxy serves the API
       const back = `${window.location.origin}${import.meta.env.BASE_URL}student`
-      const url = `${env.musicPlatformUrl}/progress?pariksha=${encodeURIComponent(token)}` +
+      const url = `${env.musicPlatformUrl}/practice?pariksha=${encodeURIComponent(token)}` +
         `&api=${encodeURIComponent(api)}&back=${encodeURIComponent(back)}`
       window.location.assign(url)
     } catch (e) {
@@ -115,7 +115,7 @@ export default function TestsPage() {
           </DialogHeader>
           {confirm?.mode === 'voice' ? (
             <ul className="flex flex-col gap-3 text-sm">
-              <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>You’ll go to the <strong>Gurusish Music Platform</strong>. Open <strong>Voice Practice</strong> and sing one exercise with your microphone on.</span></li>
+              <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>You’ll go straight to <strong>Voice Practice</strong> on the Gurusish Music Platform. Your teacher has already set the raga, note, key and tempo — just press <strong>Start Practice</strong> and sing.</span></li>
               <li className="flex gap-3"><Headphones className="mt-0.5 size-4 shrink-0 text-accent" /><span>Use <strong>headphones</strong>, so the flute doesn’t reach the microphone and inflate your score.</span></li>
               <li className="flex gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-accent" /><span>When you finish, press <strong>Send score to Pariksha</strong>. You can send <strong>one score</strong>, and the link works for 24 hours.</span></li>
             </ul>
@@ -164,7 +164,10 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
         </div>
         <div className="flex gap-5 text-sm text-muted-foreground tabular">
           {test.mode === 'voice' ? (
-            <span className="flex items-center gap-1 font-semibold text-accent"><Mic className="size-4" />Voice assessment · out of {test.max_marks}</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1 font-semibold text-accent"><Mic className="size-4" />Voice assessment · out of {test.max_marks}</span>
+              {test.voice && <span className="text-xs">{test.voice.raga_name} · middle note {test.voice.middle_note} · key {test.voice.key} · {test.voice.program === 'none' ? `${test.voice.bpm} BPM` : test.voice.program_name}</span>}
+            </span>
           ) : <>
             <span>{test.num_questions} questions</span>
             <span>{test.max_marks} marks</span>
@@ -185,11 +188,10 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
                     <Link to={`/student/certificate/${test.event_id}`}><Award />Certificate</Link>
                   </Button>
                 )}
-                {test.mode !== 'voice' && (
-                  <Button asChild variant="outline" size="sm">
-                    <Link to={`/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
-                  </Button>
-                )}
+                <Button asChild variant="outline" size="sm">
+                  <Link to={test.mode === 'voice' ? `/student/voice-result/${test.event_id}`
+                    : `/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
+                </Button>
               </div>
             </>
           ) : (

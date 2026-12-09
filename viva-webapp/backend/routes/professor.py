@@ -133,6 +133,94 @@ def _set_event_progress(pid, stage, attempt=0, **extra):
 
 VOICE_MAX_MARKS = 100   # the music platform's voice-match score is out of 100
 
+# Voice Practice options on the Gurusish Music Platform (src/features/voice/engine/theory.ts)
+VOICE_RAGAS = {
+    "mmg": ("Mayamalavagowla", ["Sa", "Ri1", "Ga3", "Ma1", "Pa", "Dha1", "Ni3"]),
+    "shankarabharanam": ("Shankarabharanam", ["Sa", "Ri2", "Ga3", "Ma1", "Pa", "Dha2", "Ni3"]),
+    "mohanam": ("Mohanam", ["Sa", "Ri2", "Ga3", "Pa", "Dha2"]),
+    "hamsadhvani": ("Hamsadhvani", ["Sa", "Ri2", "Ga3", "Pa", "Ni3"]),
+    "hindolam": ("Hindolam", ["Sa", "Ga2", "Ma1", "Dha1", "Ni2"]),
+}
+VOICE_PITCHES = {"C": 130.81, "C#": 138.59, "D": 146.83, "D#": 155.56, "E": 164.81, "F": 174.61,
+                 "F#": 185.0, "G": 196.0, "G#": 207.65, "A": 220.0, "A#": 233.08, "B": 246.94}
+VOICE_PROGRAMS = {"none": "Off (manual practice)", "warmup": "Warm-up Routine",
+                  "speed": "Speed Builder", "endurance": "Endurance Challenge"}
+VOICE_STRICTNESS = {"gentle": "Gentle (±35 cents)", "standard": "Standard (±25 cents)", "strict": "Strict (±15 cents)"}
+
+
+def voice_middle_notes(raga: str) -> list:
+    """Middle-note choices for a raga, as Voice Practice offers them: (scale index, label),
+    from upper Ma down to lower Dha."""
+    swaras = VOICE_RAGAS[raga][1]
+    n = len(swaras)
+    lo = next((i for i, s in enumerate(swaras) if s.startswith("D")), 5)
+    hi = 2 * n + next((i for i, s in enumerate(swaras) if s.startswith("M")), -1)   # no Ma: up to upper Ni
+    out = []
+    for octave in (-1, 0, 1):
+        for i, s in enumerate(swaras):
+            idx = (octave + 1) * n + i
+            if lo <= idx <= hi:
+                out.append((idx, s + (" (upper)" if octave > 0 else " (lower)" if octave < 0 else "")))
+    return list(reversed(out))
+
+
+def clean_voice_config(v: Optional[dict]) -> dict:
+    """The teacher's Voice Practice settings, checked against what the music platform offers."""
+    v = v or {}
+    raga = v.get("raga") or "mmg"
+    if raga not in VOICE_RAGAS:
+        raise HTTPException(400, "Choose one of the ragas Voice Practice offers.")
+    middle = {i for i, _ in voice_middle_notes(raga)}
+    n = len(VOICE_RAGAS[raga][1])
+    principal = int(v.get("principal_index", n))             # default: middle-octave Sa
+    if principal not in middle:
+        raise HTTPException(400, "Choose a middle note that belongs to the raga.")
+    key = v.get("key") or "G#"
+    if key not in VOICE_PITCHES:
+        raise HTTPException(400, "Choose a key (pitch of Sa) from C to B.")
+    program = v.get("program") or "none"
+    if program not in VOICE_PROGRAMS:
+        raise HTTPException(400, "Choose a challenge routine, or Off.")
+    try:
+        bpm = int(v.get("bpm") or 60)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Tempo must be a number.")
+    if not 30 <= bpm <= 240:
+        raise HTTPException(400, "Tempo must be between 30 and 240 BPM.")
+    strictness = v.get("strictness") or "standard"
+    if strictness not in VOICE_STRICTNESS:
+        raise HTTPException(400, "Choose a scoring strictness.")
+    label = dict(voice_middle_notes(raga))[principal]
+    return {"raga": raga, "raga_name": VOICE_RAGAS[raga][0], "principal_index": principal, "middle_note": label,
+            "key": key, "pitch": VOICE_PITCHES[key], "bpm": bpm, "program": program,
+            "program_name": VOICE_PROGRAMS[program], "strictness": strictness,
+            "strictness_name": VOICE_STRICTNESS[strictness], "drone": bool(v.get("drone", True)),
+            "feedback": True}   # the microphone only scores with live voice feedback on
+
+
+def voice_config_of(e) -> Optional[dict]:
+    """A voice assessment's settings; ones made before teachers chose settings use the defaults."""
+    try:
+        if "voice_config" in e.keys() and e["voice_config"]:
+            c = e["voice_config"]
+            return json.loads(c) if isinstance(c, str) else c
+    except Exception:
+        pass
+    return clean_voice_config({}) if "mode" in e.keys() and e["mode"] == "voice" else None
+
+
+@router.get("/voice-options")
+async def voice_options(token: str):
+    """What a teacher can choose for a voice assessment."""
+    _auth(token)
+    return {
+        "ragas": [{"value": k, "label": name, "middle_notes": [{"value": i, "label": l} for i, l in voice_middle_notes(k)],
+                   "default_middle": len(sw)} for k, (name, sw) in VOICE_RAGAS.items()],
+        "keys": [{"value": k, "label": k} for k in VOICE_PITCHES],
+        "programs": [{"value": k, "label": l} for k, l in VOICE_PROGRAMS.items()],
+        "strictness": [{"value": k, "label": l} for k, l in VOICE_STRICTNESS.items()],
+    }
+
 
 def _create_voice_event(prof: dict, req) -> dict:
     """A voice assessment: no question paper and no content — students sing on the Gurusish
@@ -140,23 +228,24 @@ def _create_voice_event(prof: dict, req) -> dict:
     title = (req.title or "").strip()
     if len(title) < 2:
         raise HTTPException(400, "Give the voice assessment a title.")
+    config = clean_voice_config(req.voice)
     event_id = str(uuid.uuid4())
     now = datetime.utcnow().isoformat()
     conn = get_conn()
     conn.execute(
         """INSERT INTO viva_events
            (id,professor_id,upload_id,title,event_date,start_time,end_time,status,max_students,
-            num_questions,marks_per_question,questions_json,question_types,type_marks,total_marks,upload_ids,mode,created_at)
-           VALUES (?,?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?)""",
+            num_questions,marks_per_question,questions_json,question_types,type_marks,total_marks,upload_ids,mode,created_at,voice_config)
+           VALUES (?,?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)""",
         (event_id, prof["id"], "", title, req.event_date or now[:10], "", "", max(1, min(200, req.max_students)),
          1, VOICE_MAX_MARKS, None, json.dumps({"voice": 1}), json.dumps({"voice": VOICE_MAX_MARKS}),
-         VOICE_MAX_MARKS, json.dumps([]), "voice", now),
+         VOICE_MAX_MARKS, json.dumps([]), "voice", now, json.dumps(config)),
     )
     conn.commit()
     conn.close()
     return {"event_id": event_id, "num_questions": 1, "question_types": {"voice": 1}, "requested": {"voice": 1},
             "marks_per_question": VOICE_MAX_MARKS, "type_marks": {"voice": VOICE_MAX_MARKS},
-            "total_marks": VOICE_MAX_MARKS, "mode": "voice", "reused_from_earlier": 0}
+            "total_marks": VOICE_MAX_MARKS, "mode": "voice", "voice": config, "reused_from_earlier": 0}
 
 
 @router.get("/events/progress/{progress_id}")
@@ -184,6 +273,8 @@ class CreateEventRequest(BaseModel):
     # "unguided": answers only at the end (exam). "guided": flashcards to study first,
     # and the right answer + explanation shown after every question (practice).
     mode:               str = "unguided"
+    # mode "voice": the Voice Practice settings the student must sing with (see clean_voice_config)
+    voice:              Optional[dict] = None
 
 
 @router.post("/events")
@@ -388,6 +479,7 @@ async def list_events(token: str):
             "type_marks":   _event_marks(e)[0],
             "total_marks":  _event_marks(e)[1],
             "mode":         mode_of(e),
+            "voice":        voice_config_of(e),
             "roster_count": roster_count,
             "completed":    done,
             "created_at":   e["created_at"],
@@ -887,6 +979,7 @@ def event_results(event) -> dict:
                         "marks_awarded": q.get("marks_awarded"),
                         "max_marks": q.get("max_marks"),
                         "pairs":    q.get("pairs"),
+                        "voice":    q.get("voice"),
                     } for q in qlog],
                 }
             elif isinstance(tot, (int, float)):

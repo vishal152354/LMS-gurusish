@@ -264,3 +264,5 @@ CREATE TABLE IF NOT EXISTS voice_links (
     session_id   text
 );
 CREATE INDEX IF NOT EXISTS voice_links_student_idx ON voice_links (event_id, roll_number);
+-- the Voice Practice settings a teacher fixed for a voice assessment (JSON; see VOICE_* in professor.py)
+ALTER TABLE viva_events ADD COLUMN IF NOT EXISTS voice_config jsonb;

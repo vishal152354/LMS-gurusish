@@ -1,6 +1,7 @@
 import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { MatchPair, QuestionType } from '@/types/api'
+import type { MatchPair, QuestionType, VoiceDetails } from '@/types/api'
+import { VoiceResultDetails } from './VoiceResultDetails'
 import { ANSWER_COLORS } from './AnswerDonut'
 
 export interface ReviewItem {
@@ -14,6 +15,7 @@ export interface ReviewItem {
   marks?: number | null
   maxMarks?: number | null
   pairs?: MatchPair[] | null
+  voice?: VoiceDetails | null
 }
 
 const TYPE_LABEL: Record<QuestionType | 'voice', string> = { mcq: 'Multiple choice', fill_blank: 'Fill in the blank', match: 'Match the following', voice: 'Voice assessment' }
@@ -41,9 +43,11 @@ export function QuestionReview({ items, className }: { items: ReviewItem[]; clas
                   <span className="text-xs font-semibold text-muted-foreground tabular">{fmt(q.marks)} / {fmt(q.maxMarks)}</span>
                 )}
               </div>
-              {q.type && <p className="mt-0.5 text-[11px] uppercase tracking-wide text-subtle-foreground">{TYPE_LABEL[q.type as QuestionType | 'voice'] ?? ''}</p>}
+              {q.type && !q.voice && <p className="mt-0.5 text-[11px] uppercase tracking-wide text-subtle-foreground">{TYPE_LABEL[q.type as QuestionType | 'voice'] ?? ''}</p>}
 
-              {q.type === 'match' && q.pairs ? (
+              {q.voice ? (
+                <div className="mt-2"><VoiceResultDetails voice={q.voice} compact /></div>
+              ) : q.type === 'match' && q.pairs ? (
                 <ul className="mt-2 flex flex-col gap-1 text-xs">
                   {q.pairs.map((p) => (
                     <li key={p.left} className="flex flex-wrap items-center gap-x-1.5">

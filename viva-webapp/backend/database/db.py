@@ -435,6 +435,7 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS voice_links (
         token TEXT PRIMARY KEY, event_id TEXT NOT NULL, roll_number TEXT NOT NULL,
         created_at DATETIME, used_at DATETIME, session_id TEXT)""")
+    _add_col(conn, "viva_events",   "voice_config",       "TEXT")   # voice assessment settings (JSON)
     _add_col(conn, "schools",       "certificates_enabled", "BOOLEAN DEFAULT FALSE")
     _add_col(conn, "schools",       "certificate_min_pct",  "REAL DEFAULT 0")
     # Content teachers uploaded before the admin-managed library becomes library content

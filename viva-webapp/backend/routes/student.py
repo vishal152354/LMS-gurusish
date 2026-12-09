@@ -367,7 +367,7 @@ async def my_tests(roll_number: str):
     conn = get_conn()
     rows = conn.execute(
         """SELECT e.id AS event_id, e.title, e.upload_id, e.status, e.created_at,
-                  e.num_questions, e.marks_per_question, e.total_marks, e.upload_ids, e.mode
+                  e.num_questions, e.marks_per_question, e.total_marks, e.upload_ids, e.mode, e.voice_config
            FROM event_students es
            JOIN viva_events e ON e.id = es.event_id
            WHERE es.roll_number = ?
@@ -400,6 +400,7 @@ async def my_tests(roll_number: str):
             "num_questions": n_q,
             "max_marks":     _max_marks(e),
             "mode":          e["mode"] if e["mode"] in ("guided", "unguided", "voice") else "unguided",
+            "voice":         _voice_settings(e) if e["mode"] == "voice" else None,
             "attempted":     mark is not None,
             "score":         mark["total"] if mark else None,
             "grade":         mark["grade"] if mark else None,
@@ -428,6 +429,11 @@ def _voice_event(conn, event_id: str):
     if not e or e["mode"] != "voice":
         raise HTTPException(404, "Voice assessment not found")
     return e
+
+
+def _voice_settings(e) -> Optional[dict]:
+    from .professor import voice_config_of
+    return voice_config_of(e)
 
 
 def _voice_done(conn, event_id: str, roll: str) -> bool:
@@ -488,7 +494,7 @@ async def voice_link_info(token: str):
         return {"title": e["title"], "student_name": (name[0] if name else None) or link["roll_number"],
                 "roll_number": link["roll_number"], "teacher_name": e["teacher_name"] or "",
                 "school_name": school[0] if school else "", "used": bool(link["used_at"]), "expired": expired,
-                "opened_at": opened}
+                "opened_at": opened, "settings": _voice_settings(e)}
     finally:
         conn.close()
 
@@ -504,6 +510,8 @@ class VoiceSubmit(BaseModel):
     completed_routine: Optional[bool] = None
     session_id: Optional[str] = None   # the music platform's own session id
     swara_stats: Optional[list] = None
+    raga_key: Optional[str] = None     # the settings the session was sung with
+    program: Optional[str] = None
 
 
 @router.post("/voice/submit")
@@ -525,6 +533,14 @@ async def voice_submit(req: VoiceSubmit):
         roll = link["roll_number"]
         if _voice_done(conn, e["id"], roll):
             raise HTTPException(409, "You've already completed this voice assessment.")
+        cfg = _voice_settings(e)
+        if cfg:
+            sung = (req.raga_key, req.program or "none", int(req.bpm or 0))
+            wanted = (cfg["raga"], cfg["program"], cfg["bpm"])
+            # a challenge routine sets its own tempo per stage, so tempo only matters without one
+            if sung[0] != wanted[0] or sung[1] != wanted[1] or (wanted[1] == "none" and sung[2] != wanted[2]):
+                raise HTTPException(400, "That session wasn't sung with your teacher's settings. Sing again on the "
+                                         "Voice Practice page opened from Pariksha, then send the new score.")
 
         stats = (req.swara_stats or [])[:24]
         detail = ", ".join(x for x in [req.raga, f"middle note {req.middle_note}" if req.middle_note else None,
@@ -539,6 +555,7 @@ async def voice_submit(req: VoiceSubmit):
             "is_correct": pct >= 0.5, "marks_awarded": score, "max_marks": VOICE_MAX,
             "knowledge": score, "understanding": score, "application": score,
             "voice": {"score": score, "notes": req.notes, "raga": req.raga, "middle_note": req.middle_note,
+                      "settings": cfg,
                       "bpm": req.bpm, "duration_sec": req.duration_sec, "completed_routine": req.completed_routine,
                       "music_session_id": req.session_id, "swara_stats": stats},
         }
@@ -563,6 +580,30 @@ async def voice_submit(req: VoiceSubmit):
         conn.close()
     results_sync.sync_attempt(session_id)
     return {"ok": True, "score": score, "max_marks": VOICE_MAX, "grade": grade, "title": e["title"]}
+
+
+@router.get("/voice/result/{event_id}")
+async def voice_result(event_id: str, roll_number: str):
+    """A student's own voice assessment result: score, grade, settings and per-swara breakdown."""
+    roll = roll_number.strip().upper()
+    conn = get_conn()
+    try:
+        e = _voice_event(conn, event_id)
+        r = conn.execute(
+            """SELECT s.question_log, s.end_time, m.total, m.grade FROM viva_sessions s JOIN marks m ON m.session_id = s.id
+               WHERE s.event_id=? AND s.student_id=? AND s.session_status='completed' ORDER BY s.end_time DESC LIMIT 1""",
+            (event_id, roll)).fetchone()
+        if not r:
+            raise HTTPException(404, "You haven't completed this voice assessment yet.")
+        log = json.loads(r["question_log"] or "[]") if isinstance(r["question_log"], str) else (r["question_log"] or [])
+        voice = (log[0].get("voice") if log else None) or {}
+        return {"event_id": e["id"], "title": e["title"], "teacher_name": e["teacher_name"] or "",
+                "score": float(r["total"]), "max_marks": VOICE_MAX, "grade": r["grade"],
+                "completed_at": r["end_time"] if isinstance(r["end_time"], str) or r["end_time"] is None else r["end_time"].isoformat(),
+                "settings": voice.get("settings") or _voice_settings(e), "voice": voice,
+                "certificate": _has_certificate(conn, e["id"], r["total"])}
+    finally:
+        conn.close()
 
 
 def _has_certificate(conn, event_id: str, total) -> bool:

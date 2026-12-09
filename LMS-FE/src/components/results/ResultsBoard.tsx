@@ -128,8 +128,16 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, acti
                       <TableRow className="bg-muted/50 hover:bg-muted/50">
                         <TableCell colSpan={rowAction ? 6 : 5} className="p-0">
                           <div className="grid gap-6 p-6 animate-fade-up md:grid-cols-[minmax(240px,320px)_1fr]">
-                            <AnswerDonut correct={r.breakdown.correct} wrong={r.breakdown.wrong} unanswered={r.breakdown.unanswered}
-                              marks={`${r.total} / ${r.max_marks}`} size={140} />
+                            {r.breakdown.questions?.[0]?.voice ? (
+                              <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card p-5 text-center">
+                                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Voice match</span>
+                                <span className="text-4xl font-bold tabular">{r.total}<span className="text-lg text-muted-foreground"> / {r.max_marks}</span></span>
+                                <span className="text-sm font-semibold text-muted-foreground">{r.grade}</span>
+                              </div>
+                            ) : (
+                              <AnswerDonut correct={r.breakdown.correct} wrong={r.breakdown.wrong} unanswered={r.breakdown.unanswered}
+                                marks={`${r.total} / ${r.max_marks}`} size={140} />
+                            )}
                             <div className="max-h-80 overflow-y-auto pr-1">
                               {r.breakdown.questions ? (
                                 <QuestionReview items={r.breakdown.questions.map((q) => ({

@@ -24,7 +24,9 @@ import { useTour } from '@/features/guide/guideContext'
 import { cn, uuid } from '@/lib/utils'
 import { apiError } from '@/services/http'
 import { professorApi } from '@/services/professorApi'
-import type { ContentItem, EventSummary, QuestionType, TestMode } from '@/types/api'
+import type { ContentItem, EventSummary, QuestionType, TestMode, VoiceSettingsInput } from '@/types/api'
+import { VoiceSettingsChips } from '@/components/VoiceResultDetails'
+import { DEFAULT_VOICE, VoiceSettingsFields, voiceSettingsValid } from './VoiceSettingsFields'
 
 const count = z.coerce.number().int().min(0).max(30)
 const mark = z.coerce.number().int('Whole numbers only').min(1, 'At least 1 mark').max(100, 'At most 100 marks')
@@ -100,6 +102,7 @@ export default function EventsPage() {
                           ? 'Voice assessment · Gurusish Music Platform · out of 100'
                           : `${ev.num_questions} questions · ${ev.total_marks ?? ev.num_questions * ev.marks_per_question} marks · ${ev.content_name}`}
                       </p>
+                      {ev.mode === 'voice' && ev.voice && <VoiceSettingsChips settings={ev.voice} className="mt-1.5" />}
                       {ev.question_types && ev.mode !== 'voice' && (
                         <p className="mt-0.5 text-xs text-subtle-foreground">
                           {(Object.keys(SHORT) as QuestionType[]).filter((k) => ev.question_types![k])
@@ -166,6 +169,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
     }
   }, [preselect, content, form])
 
+  const [voice, setVoice] = useState<VoiceSettingsInput>(DEFAULT_VOICE)
   const isVoice = form.watch('mode') === 'voice'
   const types = form.watch('types')
   const marks = form.watch('marks')
@@ -176,8 +180,9 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
 
   async function onSubmit(v: FormValues) {
     if (v.mode === 'voice') {
+      if (!voiceSettingsValid(voice)) return toast.error('Enter a tempo from 30 to 240 BPM.')
       try {
-        await professorApi.createEvent({ title: v.title, mode: 'voice', event_date: moment(v.event_date).format('YYYY-MM-DD') })
+        await professorApi.createEvent({ title: v.title, mode: 'voice', voice, event_date: moment(v.event_date).format('YYYY-MM-DD') })
         toast.success('Voice assessment created', { description: 'Add a roster to assign students. Scores are out of 100.' })
         form.reset({ ...v, title: '' })
         onCreated()
@@ -257,12 +262,13 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
               <div className="rounded-lg border border-accent/30 bg-accent-soft/50 p-3 text-sm">
                 <p className="font-semibold">How a voice assessment works</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Rostered students press <b>Start voice assessment</b> in Pariksha and are taken to the Gurusish Music Platform.
-                  They sing a Voice Practice exercise with the microphone on and send the score back. It appears in your Results
+                  Rostered students press <b>Start voice assessment</b> in Pariksha and go straight to Voice Practice on the Gurusish
+                  Music Platform, set up with the settings below. They only press Start, sing, and send the score back. It appears in your Results
                   under the <b>Voice assessment</b> category, out of 100. Each student sends one score.
                 </p>
               </div>
             )}
+            {isVoice && <VoiceSettingsFields value={voice} onChange={setVoice} />}
             {!isVoice && <FormField control={form.control} name="upload_ids" render={({ field }) => {
               const picked = new Set(field.value)
               const toggle = (id: string) => field.onChange(picked.has(id) ? field.value.filter((x) => x !== id) : [...field.value, id])
