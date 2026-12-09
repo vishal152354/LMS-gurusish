@@ -394,11 +394,12 @@ async def my_tests(roll_number: str):
             "event_id":      e["event_id"],
             "title":         e["title"] or "Viva Examination",
             "upload_id":     e["upload_id"],
-            "filename":      content_library.content_names(conn, e) or e["upload_id"],
-            "ready":         bool(upload["okf_ready"]) if upload else False,
+            "filename":      ("Voice assessment · Gurusish Music Platform" if e["mode"] == "voice"
+                              else content_library.content_names(conn, e) or e["upload_id"]),
+            "ready":         True if e["mode"] == "voice" else (bool(upload["okf_ready"]) if upload else False),
             "num_questions": n_q,
             "max_marks":     _max_marks(e),
-            "mode":          e["mode"] if e["mode"] in ("guided", "unguided") else "unguided",
+            "mode":          e["mode"] if e["mode"] in ("guided", "unguided", "voice") else "unguided",
             "attempted":     mark is not None,
             "score":         mark["total"] if mark else None,
             "grade":         mark["grade"] if mark else None,
@@ -406,6 +407,162 @@ async def my_tests(roll_number: str):
         })
     conn.close()
     return {"tests": tests}
+
+
+# ──────────────────────────────────────────────────────────────
+# VOICE ASSESSMENT  (sung on the Gurusish Music Platform, scored there, stored here)
+# ──────────────────────────────────────────────────────────────
+# 1. The student presses "Start voice assessment": /voice/start makes a one-time link token.
+# 2. Pariksha opens the music platform with that token; the student sings a Voice Practice exercise.
+# 3. The music platform posts the session's voice-match score to /voice/submit with the token.
+# The score is stored as a completed attempt (viva_sessions + marks), so results, exports,
+# reports and certificates include it like any other test.
+
+VOICE_LINK_HOURS = 24
+VOICE_MAX = 100
+
+
+def _voice_event(conn, event_id: str):
+    e = conn.execute("SELECT e.*, p.display_name AS teacher_name, p.school_id AS teacher_school FROM viva_events e "
+                     "LEFT JOIN professors p ON p.id = e.professor_id WHERE e.id=?", (event_id,)).fetchone()
+    if not e or e["mode"] != "voice":
+        raise HTTPException(404, "Voice assessment not found")
+    return e
+
+
+def _voice_done(conn, event_id: str, roll: str) -> bool:
+    return bool(conn.execute("SELECT 1 FROM viva_sessions WHERE event_id=? AND student_id=? AND session_status='completed'",
+                             (event_id, roll)).fetchone())
+
+
+class VoiceStart(BaseModel):
+    event_id: str
+    roll_number: str
+
+
+@router.post("/voice/start")
+async def voice_start(req: VoiceStart):
+    """A fresh one-time link for this student and voice assessment (older unused ones stop working)."""
+    import secrets
+    roll = req.roll_number.strip().upper()
+    conn = get_conn()
+    try:
+        e = _voice_event(conn, req.event_id)
+        if not conn.execute("SELECT 1 FROM event_students WHERE event_id=? AND roll_number=?", (e["id"], roll)).fetchone():
+            raise HTTPException(403, "You're not on the roster for this voice assessment.")
+        if _voice_done(conn, e["id"], roll):
+            raise HTTPException(409, "You've already completed this voice assessment.")
+        conn.execute("DELETE FROM voice_links WHERE event_id=? AND roll_number=? AND used_at IS NULL", (e["id"], roll))
+        token = secrets.token_urlsafe(24)
+        conn.execute("INSERT INTO voice_links (token, event_id, roll_number, created_at) VALUES (?,?,?,?)",
+                     (token, e["id"], roll, _utcnow().isoformat() + "+00:00"))
+        conn.commit()
+        return {"token": token, "expires_in_hours": VOICE_LINK_HOURS}
+    finally:
+        conn.close()
+
+
+def _voice_link(conn, token: str):
+    link = conn.execute("SELECT * FROM voice_links WHERE token=?", ((token or "").strip(),)).fetchone()
+    if not link:
+        raise HTTPException(404, "This Pariksha link isn't valid. Start the voice assessment again from Pariksha.")
+    created = link["created_at"]
+    if isinstance(created, str):
+        created = datetime.fromisoformat(created.replace("Z", "+00:00"))
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    expired = _utcnow().replace(tzinfo=timezone.utc) - created > timedelta(hours=VOICE_LINK_HOURS)
+    return link, expired, created.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+@router.get("/voice/link")
+async def voice_link_info(token: str):
+    """What the music platform shows in its Pariksha banner."""
+    conn = get_conn()
+    try:
+        link, expired, opened = _voice_link(conn, token)
+        e = _voice_event(conn, link["event_id"])
+        name = conn.execute("SELECT COALESCE(es.name, s.name) FROM event_students es LEFT JOIN students s ON s.id = es.roll_number "
+                            "WHERE es.event_id=? AND es.roll_number=?", (e["id"], link["roll_number"])).fetchone()
+        school = conn.execute("SELECT name FROM schools WHERE id=?", (e["teacher_school"],)).fetchone() if e["teacher_school"] else None
+        return {"title": e["title"], "student_name": (name[0] if name else None) or link["roll_number"],
+                "roll_number": link["roll_number"], "teacher_name": e["teacher_name"] or "",
+                "school_name": school[0] if school else "", "used": bool(link["used_at"]), "expired": expired,
+                "opened_at": opened}
+    finally:
+        conn.close()
+
+
+class VoiceSubmit(BaseModel):
+    token: str
+    score: float                       # average voice-match score, 0–100
+    notes: int                         # notes the microphone scored
+    raga: Optional[str] = None
+    middle_note: Optional[str] = None
+    bpm: Optional[float] = None
+    duration_sec: Optional[float] = None
+    completed_routine: Optional[bool] = None
+    session_id: Optional[str] = None   # the music platform's own session id
+    swara_stats: Optional[list] = None
+
+
+@router.post("/voice/submit")
+async def voice_submit(req: VoiceSubmit):
+    """Store a voice-match score as the student's completed attempt. Each link works once."""
+    from . import viva as viva_routes
+    from ..services import results_sync
+    if req.notes < 1:
+        raise HTTPException(400, "No sung notes were scored — sing an exercise with the microphone on, then send the score.")
+    score = round(max(0.0, min(float(VOICE_MAX), float(req.score))), 1)
+    conn = get_conn()
+    try:
+        link, expired, _ = _voice_link(conn, req.token)
+        if link["used_at"]:
+            raise HTTPException(409, "This link has already been used to send a score.")
+        if expired:
+            raise HTTPException(410, "This link has expired. Start the voice assessment again from Pariksha.")
+        e = _voice_event(conn, link["event_id"])
+        roll = link["roll_number"]
+        if _voice_done(conn, e["id"], roll):
+            raise HTTPException(409, "You've already completed this voice assessment.")
+
+        stats = (req.swara_stats or [])[:24]
+        detail = ", ".join(x for x in [req.raga, f"middle note {req.middle_note}" if req.middle_note else None,
+                                       f"{int(req.bpm)} BPM" if req.bpm else None] if x)
+        pct = score / VOICE_MAX
+        entry = {
+            "question_number": 1, "node": "Voice assessment", "level": "medium", "is_followup": False,
+            "type": "voice",
+            "question": f"Voice Practice exercise{f' ({detail})' if detail else ''}",
+            "student_answer": f"{score:g}% voice match over {req.notes} note{'s' if req.notes != 1 else ''}",
+            "correct_answer": "", "correct_option": "",
+            "is_correct": pct >= 0.5, "marks_awarded": score, "max_marks": VOICE_MAX,
+            "knowledge": score, "understanding": score, "application": score,
+            "voice": {"score": score, "notes": req.notes, "raga": req.raga, "middle_note": req.middle_note,
+                      "bpm": req.bpm, "duration_sec": req.duration_sec, "completed_routine": req.completed_routine,
+                      "music_session_id": req.session_id, "swara_stats": stats},
+        }
+        now = _utcnow()
+        start = now - timedelta(seconds=max(0, float(req.duration_sec or 0)))
+        session_id = str(uuid.uuid4())
+        grade = viva_routes._grade_pct(pct)
+        conn.execute(
+            """INSERT INTO viva_sessions (id, student_id, upload_id, event_id, start_time, end_time, questions_asked,
+                                          nodes_covered, question_log, completed, session_status, completion_time)
+               VALUES (?,?,?,?,?,?,1,'[]',?,TRUE,'completed',?)""",
+            (session_id, roll, e["upload_id"] or "", e["id"], start.isoformat(), now.isoformat(), json.dumps([entry]), now.isoformat()))
+        conn.execute(
+            """INSERT INTO marks (id, student_id, upload_id, session_id, knowledge, understanding, confidence, application,
+                                  contribution, total, grade, strong_areas, areas_to_improve, overall_comment, created_at)
+               VALUES (?,?,?,?,0,0,0,0,0,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), roll, e["upload_id"] or "", session_id, score, grade, json.dumps([]), json.dumps([]),
+             f"Voice assessment: {score:g}% average voice match over {req.notes} notes.", now.isoformat()))
+        conn.execute("UPDATE voice_links SET used_at=?, session_id=? WHERE token=?", (now.isoformat(), session_id, link["token"]))
+        conn.commit()
+    finally:
+        conn.close()
+    results_sync.sync_attempt(session_id)
+    return {"ok": True, "score": score, "max_marks": VOICE_MAX, "grade": grade, "title": e["title"]}
 
 
 def _has_certificate(conn, event_id: str, total) -> bool:

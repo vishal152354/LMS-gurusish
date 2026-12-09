@@ -432,6 +432,9 @@ def init_db():
     _add_col(conn, "professors",    "school_id",          "TEXT")
     _add_col(conn, "students",      "school_id",          "TEXT")
     _add_col(conn, "uploads",       "school_id",          "TEXT")
+    conn.execute("""CREATE TABLE IF NOT EXISTS voice_links (
+        token TEXT PRIMARY KEY, event_id TEXT NOT NULL, roll_number TEXT NOT NULL,
+        created_at DATETIME, used_at DATETIME, session_id TEXT)""")
     _add_col(conn, "schools",       "certificates_enabled", "BOOLEAN DEFAULT FALSE")
     _add_col(conn, "schools",       "certificate_min_pct",  "REAL DEFAULT 0")
     # Content teachers uploaded before the admin-managed library becomes library content

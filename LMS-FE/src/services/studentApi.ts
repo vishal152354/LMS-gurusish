@@ -7,6 +7,9 @@ export const studentApi = {
 
   certificate: (event_id: string, roll_number: string) =>
     http.get<CertificateBatch>(`/student/certificate/${encodeURIComponent(event_id)}`, { params: { roll_number } }).then((r) => r.data),
+  /** A one-time link token for a voice assessment on the Gurusish Music Platform. */
+  voiceStart: (event_id: string, roll_number: string) =>
+    http.post<{ token: string; expires_in_hours: number }>('/student/voice/start', { event_id, roll_number }).then((r) => r.data),
   myTests: (roll_number: string) =>
     http.get<{ tests: StudentTest[] }>('/student/my-tests', { params: { roll_number, t: Date.now() } }).then((r) => r.data.tests),
 

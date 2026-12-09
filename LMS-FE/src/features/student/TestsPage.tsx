@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Award, BookOpen, CheckCircle2, Clock, FileText, GraduationCap, Maximize, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, Headphones, Mic, Clock, FileText, GraduationCap, Maximize, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTour } from '@/features/guide/guideContext'
+import { env } from '@/lib/env'
 import { apiError } from '@/services/http'
 import { studentApi } from '@/services/studentApi'
 import { useAppSelector } from '@/store'
@@ -27,6 +28,24 @@ export default function TestsPage() {
   }, [student.roll])
 
   useEffect(() => { load() }, [load])
+
+  const [opening, setOpening] = useState(false)
+
+  /** Voice assessment: get a one-time link, then go to the Gurusish Music Platform to sing. */
+  async function startVoice(t: StudentTest) {
+    setOpening(true)
+    try {
+      const { token } = await studentApi.voiceStart(t.event_id, student.roll)
+      const api = env.apiBaseUrl || window.location.origin          // dev: the Vite proxy serves the API
+      const back = `${window.location.origin}${import.meta.env.BASE_URL}student`
+      const url = `${env.musicPlatformUrl}/progress?pariksha=${encodeURIComponent(token)}` +
+        `&api=${encodeURIComponent(api)}&back=${encodeURIComponent(back)}`
+      window.location.assign(url)
+    } catch (e) {
+      toast.error('Could not start the voice assessment', { description: apiError(e) })
+      setOpening(false)
+    }
+  }
 
   const pending = tests?.filter((t) => !t.attempted) ?? []
   const done = tests?.filter((t) => t.attempted) ?? []
@@ -92,8 +111,15 @@ export default function TestsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Start “{confirm?.title}”?</DialogTitle>
-            <DialogDescription>{confirm?.num_questions} questions · {confirm?.max_marks} marks</DialogDescription>
+            <DialogDescription>{confirm?.mode === 'voice' ? 'Voice assessment · scored out of 100' : `${confirm?.num_questions} questions · ${confirm?.max_marks} marks`}</DialogDescription>
           </DialogHeader>
+          {confirm?.mode === 'voice' ? (
+            <ul className="flex flex-col gap-3 text-sm">
+              <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>You’ll go to the <strong>Gurusish Music Platform</strong>. Open <strong>Voice Practice</strong> and sing one exercise with your microphone on.</span></li>
+              <li className="flex gap-3"><Headphones className="mt-0.5 size-4 shrink-0 text-accent" /><span>Use <strong>headphones</strong>, so the flute doesn’t reach the microphone and inflate your score.</span></li>
+              <li className="flex gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-accent" /><span>When you finish, press <strong>Send score to Pariksha</strong>. You can send <strong>one score</strong>, and the link works for 24 hours.</span></li>
+            </ul>
+          ) : (
           <ul className="flex flex-col gap-3 text-sm">
             <li className="flex gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-accent" /><span>You get <strong>one attempt</strong>. Once you start, finish it in one sitting.</span></li>
             {confirm?.mode === 'guided' && (
@@ -102,16 +128,19 @@ export default function TestsPage() {
             <li className="flex gap-3"><Maximize className="mt-0.5 size-4 shrink-0 text-accent" /><span>The test runs full-screen.</span></li>
             <li className="flex gap-3"><ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" /><span>Switching tabs or windows is logged; three switches flag the attempt for review.</span></li>
           </ul>
+          )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirm(null)}>Not yet</Button>
             <Button
+              loading={opening}
               onClick={() => {
                 if (!confirm) return
+                if (confirm.mode === 'voice') return startVoice(confirm)
                 if (!confirm.ready) return toast.error('This test is still being prepared.')
                 navigate(`/student/test/${confirm.event_id}?upload=${encodeURIComponent(confirm.upload_id)}`, { state: { test: confirm } })
               }}
             >
-              I’m ready — start
+              {confirm?.mode === 'voice' ? 'Go to the Music Platform' : 'I’m ready — start'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -134,8 +163,12 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
             : <Badge variant="warning">Preparing</Badge>}
         </div>
         <div className="flex gap-5 text-sm text-muted-foreground tabular">
-          <span>{test.num_questions} questions</span>
-          <span>{test.max_marks} marks</span>
+          {test.mode === 'voice' ? (
+            <span className="flex items-center gap-1 font-semibold text-accent"><Mic className="size-4" />Voice assessment · out of {test.max_marks}</span>
+          ) : <>
+            <span>{test.num_questions} questions</span>
+            <span>{test.max_marks} marks</span>
+          </>}
           {test.mode === 'guided' && <span className="flex items-center gap-1 font-semibold text-accent"><GraduationCap className="size-4" />Guided</span>}
         </div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
@@ -152,13 +185,17 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
                     <Link to={`/student/certificate/${test.event_id}`}><Award />Certificate</Link>
                   </Button>
                 )}
-                <Button asChild variant="outline" size="sm">
-                  <Link to={`/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
-                </Button>
+                {test.mode !== 'voice' && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={`/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
+                  </Button>
+                )}
               </div>
             </>
           ) : (
-            <Button className="w-full" onClick={onStart} disabled={!test.ready}>{test.ready ? 'Start test' : 'Being prepared…'}</Button>
+            <Button className="w-full" onClick={onStart} disabled={!test.ready}>
+              {test.mode === 'voice' ? <><Mic />Start voice assessment</> : test.ready ? 'Start test' : 'Being prepared…'}
+            </Button>
           )}
         </div>
       </CardContent>

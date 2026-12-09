@@ -93,3 +93,6 @@ SELECT test_id, test_title, teacher_name,
        min(percentage) FILTER (WHERE status = 'completed')            AS lowest_pct
 FROM pariksha.test_results
 GROUP BY test_id, test_title, teacher_name;
+
+-- voice assessments are stored as one 'voice' answer per attempt
+ALTER TYPE pariksha.question_type ADD VALUE IF NOT EXISTS 'voice';

@@ -8,7 +8,7 @@ export interface JoinResponse {
 }
 
 /** unguided: answers only at the end (exam). guided: flashcards first, answer after every question. */
-export type TestMode = 'guided' | 'unguided'
+export type TestMode = 'guided' | 'unguided' | 'voice'   // voice: singing on the Gurusish Music Platform, scored out of 100
 
 /** A study card shown before a guided test. */
 export interface TestFlashcard {
@@ -235,12 +235,12 @@ export interface EventDetail {
 }
 
 export interface CreateEventInput {
-  upload_ids: string[]
+  upload_ids?: string[]
   mode: TestMode
   title: string
-  question_types: Record<QuestionType, number>
-  marks_per_question: number
-  type_marks: Record<QuestionType, number>
+  question_types?: Record<QuestionType, number>
+  marks_per_question?: number
+  type_marks?: Record<QuestionType, number>
   event_date?: string
   progress_id?: string
 }

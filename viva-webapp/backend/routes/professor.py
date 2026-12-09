@@ -131,6 +131,34 @@ def _set_event_progress(pid, stage, attempt=0, **extra):
         _event_progress.pop(k, None)
 
 
+VOICE_MAX_MARKS = 100   # the music platform's voice-match score is out of 100
+
+
+def _create_voice_event(prof: dict, req) -> dict:
+    """A voice assessment: no question paper and no content — students sing on the Gurusish
+    Music Platform, which reports the voice-match score (0–100) back to Pariksha."""
+    title = (req.title or "").strip()
+    if len(title) < 2:
+        raise HTTPException(400, "Give the voice assessment a title.")
+    event_id = str(uuid.uuid4())
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute(
+        """INSERT INTO viva_events
+           (id,professor_id,upload_id,title,event_date,start_time,end_time,status,max_students,
+            num_questions,marks_per_question,questions_json,question_types,type_marks,total_marks,upload_ids,mode,created_at)
+           VALUES (?,?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?)""",
+        (event_id, prof["id"], "", title, req.event_date or now[:10], "", "", max(1, min(200, req.max_students)),
+         1, VOICE_MAX_MARKS, None, json.dumps({"voice": 1}), json.dumps({"voice": VOICE_MAX_MARKS}),
+         VOICE_MAX_MARKS, json.dumps([]), "voice", now),
+    )
+    conn.commit()
+    conn.close()
+    return {"event_id": event_id, "num_questions": 1, "question_types": {"voice": 1}, "requested": {"voice": 1},
+            "marks_per_question": VOICE_MAX_MARKS, "type_marks": {"voice": VOICE_MAX_MARKS},
+            "total_marks": VOICE_MAX_MARKS, "mode": "voice", "reused_from_earlier": 0}
+
+
 @router.get("/events/progress/{progress_id}")
 async def event_progress(progress_id: str, token: str):
     _auth(token)
@@ -161,6 +189,8 @@ class CreateEventRequest(BaseModel):
 @router.post("/events")
 async def create_event(token: str, req: CreateEventRequest):
     prof = _auth(token)
+    if (req.mode or "").strip().lower() == "voice":
+        return _create_voice_event(prof, req)
 
     if req.question_types:
         counts = {t: max(0, min(30, int(req.question_types.get(t, 0) or 0))) for t in question_gen.TYPES}
@@ -304,7 +334,7 @@ def _event_marks(e) -> tuple[dict, float]:
     return tm, total
 
 
-MODES = ("unguided", "guided")
+MODES = ("unguided", "guided", "voice")   # voice: singing assessment on the Gurusish Music Platform
 
 
 def mode_of(e) -> str:

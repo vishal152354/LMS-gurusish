@@ -16,7 +16,7 @@ export interface ReviewItem {
   pairs?: MatchPair[] | null
 }
 
-const TYPE_LABEL: Record<QuestionType, string> = { mcq: 'Multiple choice', fill_blank: 'Fill in the blank', match: 'Match the following' }
+const TYPE_LABEL: Record<QuestionType | 'voice', string> = { mcq: 'Multiple choice', fill_blank: 'Fill in the blank', match: 'Match the following', voice: 'Voice assessment' }
 
 // 0.25 → "0.25", 0.5 → "0.5", 2 → "2"
 const fmt = (n: number) => String(Math.round(n * 100) / 100)
@@ -41,7 +41,7 @@ export function QuestionReview({ items, className }: { items: ReviewItem[]; clas
                   <span className="text-xs font-semibold text-muted-foreground tabular">{fmt(q.marks)} / {fmt(q.maxMarks)}</span>
                 )}
               </div>
-              {q.type && <p className="mt-0.5 text-[11px] uppercase tracking-wide text-subtle-foreground">{TYPE_LABEL[q.type]}</p>}
+              {q.type && <p className="mt-0.5 text-[11px] uppercase tracking-wide text-subtle-foreground">{TYPE_LABEL[q.type as QuestionType | 'voice'] ?? ''}</p>}
 
               {q.type === 'match' && q.pairs ? (
                 <ul className="mt-2 flex flex-col gap-1 text-xs">

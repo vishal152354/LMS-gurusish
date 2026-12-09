@@ -25,6 +25,7 @@ export default function ResultsListPage() {
   const [tests, setTests] = useState<AdminTest[] | null>(null)
   const [query, setQuery] = useState('')
   const [teacher, setTeacher] = useState(ALL)
+  const [category, setCategory] = useState<'all' | 'written' | 'voice'>('all')
   const { schoolId, allSchools } = useAdminScope()
 
   useEffect(() => {
@@ -38,9 +39,10 @@ export default function ResultsListPage() {
     const q = query.trim().toLowerCase()
     return (tests ?? []).filter((t) =>
       (teacher === ALL || t.teacher_name === teacher) &&
+      (category === 'all' || (category === 'voice') === (t.mode === 'voice')) &&
       (!q || t.title.toLowerCase().includes(q) || t.content_name.toLowerCase().includes(q)
         || (t.school_name ?? '').toLowerCase().includes(q)))
-  }, [tests, query, teacher])
+  }, [tests, query, teacher, category])
 
   const attempted = shown.filter((t) => t.average_pct !== null)
   const attempts = shown.reduce((s, t) => s + t.completed, 0)
@@ -58,6 +60,14 @@ export default function ResultsListPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={allSchools ? 'Search tests, content or school' : 'Search tests or content'} className="pl-9" aria-label="Search tests" />
         </div>
+        <Select value={category} onValueChange={(v) => setCategory(v as typeof category)}>
+          <SelectTrigger className="w-48" aria-label="Filter by category"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All categories</SelectItem>
+            <SelectItem value="written">Written tests</SelectItem>
+            <SelectItem value="voice">Voice assessments</SelectItem>
+          </SelectContent>
+        </Select>
         <Select value={teacher} onValueChange={setTeacher}>
           <SelectTrigger className="w-56" aria-label="Filter by teacher"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -137,7 +147,7 @@ export default function ResultsListPage() {
                 <TableRow key={t.event_id} className="group">
                   <TableCell>
                     <Link to={t.event_id} className="font-semibold text-accent hover:underline underline-offset-4">{t.title}</Link>
-                    <div className="max-w-64 truncate text-xs text-muted-foreground">{t.content_name} · {t.num_questions} questions · {t.mode === 'guided' ? 'Guided' : 'Unguided'}</div>
+                    <div className="max-w-64 truncate text-xs text-muted-foreground">{t.mode === 'voice' ? 'Voice assessment · Gurusish Music Platform' : `${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Guided' : 'Unguided'}`}</div>
                   </TableCell>
                   <TableCell>
                     {t.teacher_name}

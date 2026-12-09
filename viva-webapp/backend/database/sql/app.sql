@@ -252,3 +252,15 @@ CREATE INDEX IF NOT EXISTS uploads_school_idx    ON uploads (school_id);
 -- course-completion certificates: the super admin switches them on per school
 ALTER TABLE schools ADD COLUMN IF NOT EXISTS certificates_enabled boolean NOT NULL DEFAULT false;
 ALTER TABLE schools ADD COLUMN IF NOT EXISTS certificate_min_pct  numeric(5,2) NOT NULL DEFAULT 0;
+
+-- voice assessments: one-time links that send a student to the Gurusish Music Platform
+-- and let it report the singing score back (viva_events.mode = 'voice')
+CREATE TABLE IF NOT EXISTS voice_links (
+    token        text PRIMARY KEY,
+    event_id     text NOT NULL,
+    roll_number  text NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    used_at      timestamptz,
+    session_id   text
+);
+CREATE INDEX IF NOT EXISTS voice_links_student_idx ON voice_links (event_id, roll_number);
