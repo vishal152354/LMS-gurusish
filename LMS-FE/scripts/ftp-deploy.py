@@ -89,6 +89,21 @@ def main():
         except Exception:
             return None
 
+    def already_there(path: str, p) -> bool:
+        """Hashed assets: same size is enough. index.html etc.: the bytes must match, because a new
+        index.html has the same size as the old one (only the hash in its script name changes)."""
+        local = p.stat().st_size
+        if remote_size(path) != local:
+            return False
+        if p.relative_to(DIST).as_posix().startswith("assets/"):
+            return True
+        buf = bytearray()
+        try:
+            ftp.retrbinary(f"RETR {path}", buf.extend)
+        except Exception:
+            return False
+        return bytes(buf) == p.read_bytes()
+
     made_dirs: set = set()
     skipped = 0
     for p in files:
@@ -118,7 +133,7 @@ def main():
                 import time
                 time.sleep(5 * attempt)
                 reconnect()
-                if remote_size(target) == local:
+                if already_there(target, p):
                     print(f"  ✓ {rel}  (confirmed after a slow reply)")
                     break
                 if attempt == 4:
