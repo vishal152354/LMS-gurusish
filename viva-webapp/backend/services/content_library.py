@@ -102,10 +102,15 @@ def retry_upload(upload_id: str, background_tasks) -> dict:
     return {"ok": True}
 
 
-def list_library(school_id: str | None = None) -> list:
-    """Library items of one school (or of every school when school_id is None)."""
+def list_library(school_id: str | list | None = None) -> list:
+    """Library items of one school, of a list of schools, or of every school (None)."""
     conn = get_conn()
-    if school_id:
+    if isinstance(school_id, list):
+        ids = school_id or ["\x00"]
+        rows = conn.execute("SELECT u.*, s.name AS school_name FROM uploads u LEFT JOIN schools s ON s.id=u.school_id "
+                            f"WHERE u.is_library=TRUE AND u.school_id IN ({','.join('?' * len(ids))}) "
+                            "ORDER BY u.uploaded_at DESC", tuple(ids)).fetchall()
+    elif school_id:
         rows = conn.execute("SELECT u.*, s.name AS school_name FROM uploads u LEFT JOIN schools s ON s.id=u.school_id "
                             "WHERE u.is_library=TRUE AND u.school_id=? ORDER BY u.uploaded_at DESC", (school_id,)).fetchall()
     else:

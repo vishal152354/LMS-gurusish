@@ -89,6 +89,15 @@ export interface StartTestResponse {
   total_marks: number
   mode?: TestMode
   current_node: string
+  /** the whole paper (newer backends): lets the student move between questions freely */
+  questions?: QuestionView[]
+}
+/** POST /student/viva/save/{session_id}: question numbers (1-based) answered and marked for review */
+export interface SaveAnswerResponse {
+  ok: boolean
+  answered: number[]
+  marked: number[]
+  review?: QuestionLogEntry          // guided: the answer just marked
 }
 
 export interface FinalResult {
@@ -125,6 +134,7 @@ export interface AnswerNext {
 export type AnswerResponse = AnswerNext | FinalResult
 
 export interface AnswerInput { answer_text?: string; match?: (number | null)[] }
+export interface SaveAnswerInput extends AnswerInput { question_number: number; marked?: boolean }
 /** GET /student/result/{student_id}/{upload_id} */
 export interface StoredResult {
   student_name: string
@@ -376,7 +386,7 @@ export interface OrchestratorStatus {
 }
 
 // ── Admin ─────────────────────────────────────────────────
-export type AdminRole = 'super' | 'school'
+export type AdminRole = 'super' | 'group' | 'school'
 export interface AdminProfile {
   admin_id: string
   username?: string
@@ -384,11 +394,14 @@ export interface AdminProfile {
   role: AdminRole
   school_id: string | null
   school_name: string
+  group_id?: string | null
+  group_name?: string
 }
 export interface AdminLogin extends AdminProfile { token: string }
 export interface AdminStats {
   teachers: number; students: number; tests: number; attempts: number; content?: number
-  admins?: number; schools?: number      // schools: super admin, all-schools view only
+  admins?: number; schools?: number      // schools: super and group admins, all-schools view only
+  groups?: number                       // super admin, all-schools view only
 }
 export interface CertificateSettings { enabled: boolean; min_pct: number }
 export interface Certificate {
@@ -422,6 +435,8 @@ export interface School {
   created_at: string
   certificates_enabled: boolean
   certificate_min_pct: number
+  group_id: string | null
+  group_name: string
   admins: number
   teachers: number
   students: number
@@ -437,10 +452,29 @@ export interface SchoolAdmin {
   role: AdminRole
   school_id: string | null
   school_name: string
+  group_id: string | null
+  group_name: string
   created_at: string
   is_you: boolean
 }
-export interface NewAccount { username: string; password: string; display_name: string; school_id?: string | null }
+export interface NewAccount {
+  username: string; password: string; display_name: string; school_id?: string | null
+  role?: 'school' | 'group'; group_id?: string | null      // admins only; 'group' is super admin only
+}
+/** A school group: branches of one school (e.g. all Sunrise Public Schools) run by a group admin. */
+export interface SchoolGroup {
+  id: string
+  name: string
+  code: string
+  created_at: string
+  schools: { id: string; name: string; code: string; city: string }[]
+  admins: { id: string; username: string; display_name: string }[]
+  teachers: number
+  students: number
+  tests: number
+  attempts: number
+  average_pct: number | null
+}
 export interface Teacher {
   id: string
   username: string

@@ -23,7 +23,7 @@ export default function StudentsPage() {
   const [query, setQuery] = useState('')
   const [toDelete, setToDelete] = useState<ManagedStudent | null>(null)
 
-  const { schoolId, allSchools } = useAdminScope()
+  const { schoolId, allSchools, every } = useAdminScope()
   const load = useCallback(async () => {
     setStudents(null)
     try { setStudents(await adminApi.listStudents(schoolId)) } catch (e) { toast.error(apiError(e)); setStudents([]) }
@@ -47,7 +47,7 @@ export default function StudentsPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Students" description={`${allSchools ? 'Students of every school' : 'Every student in this school'} — added when a teacher uploads a roster, or when they sign in with their roll number and name.${students ? ` ${students.length} in all.` : ''}`} />
+      <PageHeader title="Students" description={`${allSchools ? `Students of ${every}` : 'Every student in this school'} — added when a teacher uploads a roster, or when they sign in with their roll number and name.${students ? ` ${students.length} in all.` : ''}`} />
       <div>
         <Card className="h-fit overflow-hidden">
           <div className="border-b border-border p-3">

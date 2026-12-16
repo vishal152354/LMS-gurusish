@@ -26,7 +26,7 @@ const MAX_MB = 20
 
 export default function ContentPage() {
   const token = useAppSelector((s) => s.auth.admin!.token)
-  const { schoolId, allSchools } = useAdminScope()
+  const { schoolId, allSchools, every } = useAdminScope()
   const [items, setItems] = useState<ContentItem[] | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [status, setStatus] = useState<Record<string, PipelineStatus>>({})
@@ -93,7 +93,7 @@ export default function ContentPage() {
   return (
     <div className="animate-fade-up">
       <PageHeader title="Content library" description={allSchools
-        ? 'Course material of every school. Each school’s teachers only see their own school’s library. Choose a school at the top to upload for it.'
+        ? `Course material of ${every}. Each school’s teachers only see their own school’s library. Choose a school at the top to upload for it.`
         : 'Upload course material for this school’s teachers. Pariksha builds a knowledge graph from each document; teachers tick the content they want when they create a test.'} />
 
       {allSchools ? (

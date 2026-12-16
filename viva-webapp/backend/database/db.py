@@ -427,7 +427,7 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS schools (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
         city TEXT NOT NULL DEFAULT '', created_at DATETIME)""")
-    _add_col(conn, "admins",        "role",               "TEXT DEFAULT 'school'")    # super | school
+    _add_col(conn, "admins",        "role",               "TEXT DEFAULT 'school'")    # super | group | school
     _add_col(conn, "admins",        "school_id",          "TEXT")
     _add_col(conn, "professors",    "school_id",          "TEXT")
     _add_col(conn, "students",      "school_id",          "TEXT")
@@ -438,6 +438,10 @@ def init_db():
     _add_col(conn, "viva_events",   "voice_config",       "TEXT")   # voice assessment settings (JSON)
     _add_col(conn, "schools",       "certificates_enabled", "BOOLEAN DEFAULT FALSE")
     _add_col(conn, "schools",       "certificate_min_pct",  "REAL DEFAULT 0")
+    conn.execute("""CREATE TABLE IF NOT EXISTS school_groups (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, created_at DATETIME)""")
+    _add_col(conn, "schools",       "group_id",           "TEXT")   # school group (branches)
+    _add_col(conn, "admins",        "group_id",           "TEXT")   # group admins
     # Content teachers uploaded before the admin-managed library becomes library content
     conn.execute("UPDATE uploads SET is_library=1 WHERE professor_id IS NOT NULL AND student_id IS NULL AND COALESCE(is_library,0)=0")
     conn.execute("""CREATE TABLE IF NOT EXISTS active_sessions (
@@ -494,5 +498,5 @@ def _seed(conn):
     conn.execute("UPDATE professors SET school_id=? WHERE school_id IS NULL", (first,))
     conn.execute("UPDATE uploads SET school_id=? WHERE school_id IS NULL AND is_library", (first,))
     conn.execute("UPDATE students SET school_id=? WHERE school_id IS NULL", (first,))
-    conn.execute("UPDATE admins SET school_id=? WHERE school_id IS NULL AND role <> 'super'", (first,))
+    conn.execute("UPDATE admins SET school_id=? WHERE school_id IS NULL AND role NOT IN ('super', 'group')", (first,))
     conn.commit()

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { KeyRound, Network, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -24,7 +24,7 @@ export default function AdminsPage() {
   const [adding, setAdding] = useState(false)
   const [resetFor, setResetFor] = useState<SchoolAdmin | null>(null)
   const [toDelete, setToDelete] = useState<SchoolAdmin | null>(null)
-  const { isSuper, schoolId, allSchools } = useAdminScope()
+  const { isSuper, isGroup, schoolId, allSchools } = useAdminScope()
 
   const load = useCallback(async () => {
     setAdmins(null)
@@ -41,17 +41,20 @@ export default function AdminsPage() {
     } catch (e) { toast.error('Could not remove admin', { description: apiError(e) }) }
   }
 
-  // The super admin account can only be changed by itself; nobody removes their own account
-  const canReset = (a: SchoolAdmin) => a.role !== 'super' || a.is_you
-  const canRemove = (a: SchoolAdmin) => a.role !== 'super' && !a.is_you
+  // The super admin account can only be changed by itself, a group admin by the super admin (or
+  // themself); nobody removes their own account
+  const canReset = (a: SchoolAdmin) => a.is_you || a.role === 'school' || (a.role === 'group' && isSuper)
+  const canRemove = (a: SchoolAdmin) => !a.is_you && (a.role === 'school' || (a.role === 'group' && isSuper))
 
   return (
     <div className="animate-fade-up">
       <PageHeader title="Admins"
         description={allSchools
-          ? 'The super admin and every school’s admins. School admins manage one school; the super admin manages them all.'
+          ? isGroup
+            ? 'You and the admins of every branch in your group. School admins manage one branch; you manage them all.'
+            : 'The super admin, group admins and every school’s admins. School admins manage one school, group admins every branch in their group.'
           : 'Admins of this school. Each can manage the school’s admins, teachers, students, content and results.'}
-        actions={<Button onClick={() => setAdding(true)}><Plus />Add school admin</Button>} />
+        actions={<Button onClick={() => setAdding(true)}><Plus />{isSuper ? 'Add admin' : 'Add school admin'}</Button>} />
 
       <Card className="overflow-hidden">
         {!admins ? (
@@ -63,7 +66,7 @@ export default function AdminsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Admin</TableHead><TableHead>Username</TableHead><TableHead>Role</TableHead>
-                {(isSuper && allSchools) && <TableHead className="hidden sm:table-cell">School</TableHead>}
+                {allSchools && <TableHead className="hidden sm:table-cell">School</TableHead>}
                 <TableHead className="hidden md:table-cell">Added</TableHead><TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -81,9 +84,18 @@ export default function AdminsPage() {
                   <TableCell>
                     {a.role === 'super'
                       ? <Badge variant="accent"><ShieldCheck className="size-3" />Super admin</Badge>
-                      : <Badge>School admin</Badge>}
+                      : a.role === 'group'
+                        ? <Badge variant="accent"><Network className="size-3" />Group admin</Badge>
+                        : <Badge>School admin</Badge>}
                   </TableCell>
-                  {(isSuper && allSchools) && <TableCell className="hidden sm:table-cell">{a.school_name || <span className="text-muted-foreground">All schools</span>}</TableCell>}
+                  {allSchools && (
+                    <TableCell className="hidden sm:table-cell">
+                      {a.role === 'group'
+                        ? <span>{a.group_name} <span className="text-muted-foreground">· all branches</span></span>
+                        : a.school_name || <span className="text-muted-foreground">All schools</span>}
+                      {isSuper && a.role === 'school' && a.group_name && <div className="text-xs text-muted-foreground">{a.group_name}</div>}
+                    </TableCell>
+                  )}
                   <TableCell className="hidden text-muted-foreground md:table-cell">{a.created_at ? fromUtc(a.created_at).format('D MMM YYYY') : '—'}</TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">

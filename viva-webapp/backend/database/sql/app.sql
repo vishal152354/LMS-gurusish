@@ -241,7 +241,7 @@ CREATE TABLE IF NOT EXISTS schools (
     city        text NOT NULL DEFAULT '',
     created_at  timestamptz NOT NULL DEFAULT now()
 );
-ALTER TABLE admins     ADD COLUMN IF NOT EXISTS role      text NOT NULL DEFAULT 'school';   -- super | school
+ALTER TABLE admins     ADD COLUMN IF NOT EXISTS role      text NOT NULL DEFAULT 'school';   -- super | group | school
 ALTER TABLE admins     ADD COLUMN IF NOT EXISTS school_id text;
 ALTER TABLE professors ADD COLUMN IF NOT EXISTS school_id text;
 ALTER TABLE students   ADD COLUMN IF NOT EXISTS school_id text;
@@ -252,6 +252,16 @@ CREATE INDEX IF NOT EXISTS uploads_school_idx    ON uploads (school_id);
 -- course-completion certificates: the super admin switches them on per school
 ALTER TABLE schools ADD COLUMN IF NOT EXISTS certificates_enabled boolean NOT NULL DEFAULT false;
 ALTER TABLE schools ADD COLUMN IF NOT EXISTS certificate_min_pct  numeric(5,2) NOT NULL DEFAULT 0;
+-- school groups: a group admin manages every branch in one group (e.g. all Sunrise Public Schools)
+CREATE TABLE IF NOT EXISTS school_groups (
+    id          text PRIMARY KEY,
+    name        text NOT NULL,
+    code        text NOT NULL UNIQUE,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS group_id text;     -- NULL = not in a group
+ALTER TABLE admins  ADD COLUMN IF NOT EXISTS group_id text;     -- set for role = 'group'
+CREATE INDEX IF NOT EXISTS schools_group_idx ON schools (group_id);
 
 -- voice assessments: one-time links that send a student to the Gurusish Music Platform
 -- and let it report the singing score back (viva_events.mode = 'voice')

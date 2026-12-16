@@ -26,7 +26,7 @@ export default function ResultsListPage() {
   const [query, setQuery] = useState('')
   const [teacher, setTeacher] = useState(ALL)
   const [category, setCategory] = useState<'all' | 'written' | 'voice'>('all')
-  const { schoolId, allSchools } = useAdminScope()
+  const { schoolId, allSchools, every } = useAdminScope()
 
   useEffect(() => {
     setTests(null)
@@ -53,7 +53,7 @@ export default function ResultsListPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Test results" description={`${allSchools ? 'Every test in every school.' : 'Every teacher’s tests in this school.'} Open a test to see each student’s marks, the class chart and the answers.`} />
+      <PageHeader title="Test results" description={`${allSchools ? `Every test in ${every}.` : 'Every teacher’s tests in this school.'} Open a test to see each student’s marks, the class chart and the answers.`} />
 
       <div className="flex flex-wrap gap-3">
         <div className="relative min-w-56 flex-1">

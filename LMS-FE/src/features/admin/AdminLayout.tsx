@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import {
-  BarChart3, BookOpenCheck, Building2, FileText, GraduationCap, LogOut, Presentation, ShieldCheck, Users,
+  BarChart3, BookOpenCheck, Building2, FileText, GraduationCap, LogOut, Network, Presentation, ShieldCheck, Users,
 } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { Badge } from '@/components/ui/badge'
@@ -21,7 +21,7 @@ const ALL = '__all__'
 
 export default function AdminLayout() {
   const admin = useAppSelector((s) => s.auth.admin)!
-  const { isSuper, schoolId } = useAdminScope()
+  const { isSuper, isGroup, multi, schoolId } = useAdminScope()
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const [stats, setStats] = useState<AdminStats | null>(null)
@@ -31,16 +31,17 @@ export default function AdminLayout() {
   useEffect(() => {
     adminApi.me().then((p) => dispatch(adminProfileUpdated({
       displayName: p.display_name, role: p.role, schoolId: p.school_id, schoolName: p.school_name,
+      groupId: p.group_id ?? null, groupName: p.group_name ?? '',
     }))).catch(() => {})
   }, [dispatch])
 
   useEffect(() => {
-    if (!isSuper) return
+    if (!multi) return
     const load = () => adminApi.listSchools().then(setSchools).catch(() => {})
     load()
     window.addEventListener(ADMIN_CHANGED, load)
     return () => window.removeEventListener(ADMIN_CHANGED, load)
-  }, [isSuper])
+  }, [multi])
 
   // Counts refresh whenever a page changes something (it dispatches this event) or the school in view changes
   useEffect(() => {
@@ -51,10 +52,14 @@ export default function AdminLayout() {
     return () => window.removeEventListener(ADMIN_CHANGED, load)
   }, [schoolId])
 
-  const logout = () => { dispatch(adminLoggedOut()); navigate(isSuper ? '/?role=super' : '/?role=admin') }
+  const logout = () => {
+    dispatch(adminLoggedOut())
+    navigate('/')
+  }
 
   const nav = [
-    ...(isSuper ? [{ to: 'schools', label: 'Schools', icon: Building2 }] : []),
+    ...(isSuper ? [{ to: 'groups', label: 'Groups', icon: Network }] : []),
+    ...(multi ? [{ to: 'schools', label: isGroup ? 'Branches' : 'Schools', icon: Building2 }] : []),
     { to: 'content', label: 'Content', icon: FileText },
     { to: 'admins', label: 'Admins', icon: ShieldCheck },
     { to: 'teachers', label: 'Teachers', icon: Presentation },
@@ -67,11 +72,11 @@ export default function AdminLayout() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 brand-bar shadow-[0_6px_20px_rgb(90_79_192/0.25)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 lg:px-6">
-          <Brand subtitle={isSuper ? 'Super admin console' : admin.schoolName || 'Admin console'} />
+          <Brand subtitle={isSuper ? 'Super admin console' : isGroup ? admin.groupName || 'Group admin console' : admin.schoolName || 'Admin console'} />
           <div className="flex items-center gap-2">
             <span className="hidden text-right sm:block">
               <span className="block text-sm font-semibold leading-tight">{admin.displayName}</span>
-              <span className="block text-xs leading-tight opacity-80">{isSuper ? 'Super admin · all schools' : 'School admin'}</span>
+              <span className="block text-xs leading-tight opacity-80">{isSuper ? 'Super admin · all schools' : isGroup ? (schools.length ? `Group admin · ${schools.length} branches` : 'Group admin') : 'School admin'}</span>
             </span>
             <Button variant="ghost" size="sm" onClick={logout}><LogOut />Sign out</Button>
           </div>
@@ -90,22 +95,24 @@ export default function AdminLayout() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 lg:px-6">
-        {isSuper && (
+        {multi && (
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <span className="text-sm font-semibold text-muted-foreground">Viewing</span>
             <Select value={schoolId ?? ALL} onValueChange={(v) => dispatch(adminViewSchoolSet(v === ALL ? null : v))}>
               <SelectTrigger className="w-72" aria-label="School in view"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All schools{schools.length ? ` (${schools.length})` : ''}</SelectItem>
+                <SelectItem value={ALL}>{isGroup ? 'All branches' : 'All schools'}{schools.length ? ` (${schools.length})` : ''}</SelectItem>
                 {schools.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}{s.city ? ` · ${s.city}` : ''}</SelectItem>)}
               </SelectContent>
             </Select>
             {viewing && <Badge variant="accent">{viewing.code}</Badge>}
-            {schoolId && <Button variant="ghost" size="sm" onClick={() => dispatch(adminViewSchoolSet(null))}>Show all schools</Button>}
+            {schoolId && <Button variant="ghost" size="sm" onClick={() => dispatch(adminViewSchoolSet(null))}>{isGroup ? 'Show all branches' : 'Show all schools'}</Button>}
           </div>
         )}
-        <div className={cn('mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3', stats?.schools !== undefined ? 'lg:grid-cols-7' : 'lg:grid-cols-6')}>
-          {stats?.schools !== undefined && <Stat label="Schools" value={stats.schools} icon={Building2} />}
+        {/* 6 counts fit on one row; with schools (and groups) they go in rows of four so labels stay readable */}
+        <div className={cn('mb-8 grid grid-cols-2 gap-3', stats?.schools !== undefined ? 'sm:grid-cols-4' : 'sm:grid-cols-3 lg:grid-cols-6')}>
+          {stats?.groups !== undefined && <Stat label="Groups" value={stats.groups} icon={Network} />}
+          {stats?.schools !== undefined && <Stat label={isGroup ? 'Branches' : 'Schools'} value={stats.schools} icon={Building2} />}
           <Stat label="Admins" value={stats?.admins} icon={ShieldCheck} />
           <Stat label="Teachers" value={stats?.teachers} icon={Presentation} />
           <Stat label="Students" value={stats?.students} icon={Users} />

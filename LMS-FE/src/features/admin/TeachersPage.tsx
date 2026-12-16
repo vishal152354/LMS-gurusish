@@ -24,7 +24,7 @@ export default function TeachersPage() {
   const [resetFor, setResetFor] = useState<Teacher | null>(null)
   const [toDelete, setToDelete] = useState<Teacher | null>(null)
   const [adding, setAdding] = useState(false)
-  const { schoolId, allSchools } = useAdminScope()
+  const { schoolId, allSchools, every } = useAdminScope()
 
   const load = useCallback(async () => {
     setTeachers(null)
@@ -44,7 +44,7 @@ export default function TeachersPage() {
   return (
     <div className="animate-fade-up">
       <PageHeader title="Teachers"
-        description={allSchools ? 'Every teacher in every school, and how many tests each has made.' : 'Every teacher account in this school and how many tests each has made. Add a teacher, reset a password or remove an unused account.'}
+        description={allSchools ? `Every teacher in ${every}, and how many tests each has made.` : 'Every teacher account in this school and how many tests each has made. Add a teacher, reset a password or remove an unused account.'}
         actions={<Button onClick={() => setAdding(true)}><Plus />Add teacher</Button>} />
       <div>
         <Card className="overflow-hidden">

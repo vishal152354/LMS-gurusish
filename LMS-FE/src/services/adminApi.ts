@@ -1,10 +1,10 @@
 import { http } from './http'
 import type {
   AdminLogin, AdminProfile, AdminStats, AdminTest, ContentItem, EventResults, ManagedStudent, NewAccount, PipelineStatus,
-  School, SchoolAdmin, Teacher,
+  School, SchoolAdmin, SchoolGroup, Teacher,
 } from '@/types/api'
 
-/** Super admins can narrow any list to one school; school admins are always limited to theirs (server-side). */
+/** Super and group admins can narrow any list to one school; school admins are always limited to theirs (server-side). */
 const inSchool = (schoolId?: string | null) => (schoolId ? { params: { school_id: schoolId } } : undefined)
 
 export const adminApi = {
@@ -13,15 +13,23 @@ export const adminApi = {
   me: () => http.get<AdminProfile>('/admin/me').then((r) => r.data),
   stats: (schoolId?: string | null) => http.get<AdminStats>('/admin/stats', inSchool(schoolId)).then((r) => r.data),
 
-  // schools (super admin)
+  // schools (super admin; a group admin manages the branches in their group)
   listSchools: () => http.get<School[]>('/admin/schools').then((r) => r.data),
-  createSchool: (body: { name: string; code?: string; city?: string }) =>
+  createSchool: (body: { name: string; code?: string; city?: string; group_id?: string | null }) =>
     http.post<{ id: string; name: string; code: string }>('/admin/schools', body).then((r) => r.data),
-  updateSchool: (id: string, body: { name: string; city?: string }) =>
+  updateSchool: (id: string, body: { name: string; city?: string; group_id?: string | null }) =>
     http.patch(`/admin/schools/${encodeURIComponent(id)}`, body).then((r) => r.data),
   setCertificates: (id: string, enabled: boolean, min_pct: number) =>
     http.put(`/admin/schools/${encodeURIComponent(id)}/certificates`, { enabled, min_pct }).then((r) => r.data),
   deleteSchool: (id: string) => http.delete(`/admin/schools/${encodeURIComponent(id)}`).then((r) => r.data),
+
+  // school groups (super admin; a group admin sees their own)
+  listGroups: () => http.get<SchoolGroup[]>('/admin/groups').then((r) => r.data),
+  createGroup: (body: { name: string; code?: string; school_ids: string[] }) =>
+    http.post<{ id: string; name: string; code: string }>('/admin/groups', body).then((r) => r.data),
+  updateGroup: (id: string, body: { name: string; school_ids: string[] }) =>
+    http.patch(`/admin/groups/${encodeURIComponent(id)}`, body).then((r) => r.data),
+  deleteGroup: (id: string) => http.delete(`/admin/groups/${encodeURIComponent(id)}`).then((r) => r.data),
 
   // admins
   listAdmins: (schoolId?: string | null) => http.get<SchoolAdmin[]>('/admin/admins', inSchool(schoolId)).then((r) => r.data),

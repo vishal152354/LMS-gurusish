@@ -3,8 +3,10 @@ Fill the portal with demo schools so it looks lived-in.
 
     cd viva-webapp && ./venv/bin/python -m backend.database.seed_demo            # add the demo data
     cd viva-webapp && ./venv/bin/python -m backend.database.seed_demo --remove   # take it all out again
+    cd viva-webapp && ./venv/bin/python -m backend.database.seed_demo --groups   # add the school group to older demo data
 
-Creates 3 schools, each with a school admin, teachers, ~45 students, a content library (with
+Creates 5 schools (three of them branches of Sunrise Public School, in one school group with
+its own group admin), each with a school admin, teachers, ~45 students, a content library (with
 knowledge graphs and flashcards, so guided tests and new tests work), several tests and
 finished attempts marked by the app's own marking code. Every record it makes has an id
 starting with "demo_" (students: roll numbers with the school's prefix), so --remove deletes
@@ -28,7 +30,7 @@ UPLOADS_ROOT = Path.home() / "viva-webapp/data/professor-uploads/demo"
 IST = timezone(timedelta(hours=5, minutes=30))
 
 SCHOOLS = [
-    {"key": "sps", "name": "Sunrise Public School", "code": "SPS", "city": "Chennai", "roll": "SPS26",
+    {"key": "sps", "name": "Sunrise Public School", "code": "SPS", "city": "Chennai", "roll": "SPS26", "group": "sunrise",
      "admin": ("sps.admin", "Meena Krishnan"),
      "teachers": [("sps.anitha", "Anitha Raman"), ("sps.karthik", "Karthik Subramanian"), ("sps.farah", "Farah Siddiqui")],
      "subjects": ["electricity", "cell", "linear"]},
@@ -40,6 +42,21 @@ SCHOOLS = [
      "admin": ("lis.admin", "Sameera Reddy"),
      "teachers": [("lis.vikram", "Vikram Naidu"), ("lis.pooja", "Pooja Varma"), ("lis.imran", "Imran Khan")],
      "subjects": ["dsa", "linear", "electricity", "periodic"]},
+    # more branches of Sunrise Public School (the "sunrise" school group)
+    {"key": "spc", "name": "Sunrise Public School, Coimbatore", "code": "SPSC", "city": "Coimbatore", "roll": "SPC26",
+     "group": "sunrise", "admin": ("spc.admin", "Bharathi Selvam"),
+     "teachers": [("spc.ravi", "Ravi Shankar"), ("spc.nandini", "Nandini Gopal")],
+     "subjects": ["electricity", "linear"]},
+    {"key": "spm", "name": "Sunrise Public School, Madurai", "code": "SPSM", "city": "Madurai", "roll": "SPM26",
+     "group": "sunrise", "admin": ("spm.admin", "Murugan Pandian"),
+     "teachers": [("spm.kavitha", "Kavitha Sundar"), ("spm.ashok", "Ashok Kannan")],
+     "subjects": ["cell", "periodic"]},
+]
+
+# School groups: a group admin manages every branch in the group
+GROUPS = [
+    {"key": "sunrise", "name": "Sunrise Public School group", "code": "SUNRISE",
+     "admin": ("sunrise.group", "Lakshmi Narayanan")},
 ]
 
 FIRST = ["Aarav", "Aditi", "Akash", "Ananya", "Arjun", "Bhavya", "Chetan", "Deepika", "Dev", "Divya", "Farhan", "Gayathri",
@@ -203,6 +220,110 @@ def _attempt(conn, event: dict, paper: list, roll: str, name: str, skill: float,
     return sid
 
 
+def _seed_school(conn, school: dict, rng: random.Random, subjects: dict, now: datetime, created: dict,
+                 session_ids: list):
+    sid = f"demo_school_{school['key']}"
+    opened = now - timedelta(days=rng.randint(70, 90))
+    group_id = f"demo_group_{school['group']}" if school.get("group") else None
+    conn.execute("INSERT INTO schools (id, name, code, city, created_at, group_id) VALUES (?,?,?,?,?,?)",
+                 (sid, school["name"], school["code"], school["city"], _ts(opened), group_id))
+    admin_id = f"demo_admin_{school['key']}"
+    conn.execute("INSERT INTO admins (id, username, password_hash, display_name, role, school_id, created_at) "
+                 "VALUES (?,?,?,?,'school',?,?)",
+                 (admin_id, school["admin"][0], _hash(PASSWORD), school["admin"][1], sid, _ts(opened)))
+    created["schools"] += 1
+    created["admins"] += 1
+
+    teacher_ids = []
+    for i, (user, name) in enumerate(school["teachers"]):
+        tid = f"demo_prof_{school['key']}_{i + 1}"
+        conn.execute("INSERT INTO professors (id, username, password_hash, display_name, school_id, created_at) "
+                     "VALUES (?,?,?,?,?,?)", (tid, user, _hash(PASSWORD), name, sid, _ts(opened + timedelta(days=1 + i))))
+        teacher_ids.append(tid)
+        created["teachers"] += 1
+
+    # students: a stable "skill" each, so a student does similarly well across tests
+    students = []
+    used = set()
+    for n in range(1, rng.randint(42, 48) + 1):
+        while True:
+            full = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
+            if full not in used:
+                used.add(full)
+                break
+        roll = f"{school['roll']}{n:03d}"
+        skill = min(0.97, max(0.25, rng.gauss(0.68, 0.16)))
+        students.append((roll, full, skill))
+        conn.execute("INSERT INTO students (id, roll_number, name, master_folder, total_uploads, created_at, "
+                     "roster_uploaded, school_id) VALUES (?,?,?,'',0,?,TRUE,?)",
+                     (roll, roll, full, _ts(opened + timedelta(days=3)), sid))
+        created["students"] += 1
+
+    content = {}
+    for k, key in enumerate(school["subjects"]):
+        content[key] = _write_content(conn, school, subjects[key], sid, admin_id, opened + timedelta(days=2 + k))
+        created["content"] += 1
+
+    # tests: each subject gets 1–2 tests by different teachers, spread over the last six weeks
+    plan = []
+    for k, key in enumerate(school["subjects"]):
+        for j in range(rng.choice([1, 2])):
+            plan.append((key, teacher_ids[(k + j) % len(teacher_ids)], TITLES[key][j]))
+    plan.sort(key=lambda _: rng.random())
+    for t, (key, tid, title) in enumerate(plan):
+        days_ago = 42 - t * (40 // max(1, len(plan))) - rng.randint(0, 3)
+        when = now - timedelta(days=max(1, days_ago), hours=rng.randint(1, 6))
+        mode = "guided" if "Practice" in title else "unguided"
+        paper = [dict(q, marks=TYPE_MARKS[q["type"]]) for q in subjects[key]["paper"]]
+        # questions keep the hand-written order, but MCQ options are shuffled per test
+        for q in paper:
+            if q["type"] == "mcq":
+                right = q["options"][q["correct_index"]]
+                opts = q["options"][:]
+                rng.shuffle(opts)
+                q["options"], q["correct_index"] = opts, opts.index(right)
+        counts = {ty: sum(1 for q in paper if q["type"] == ty) for ty in question_gen.TYPES}
+        total = question_gen.paper_total(paper)
+        eid = f"demo_ev_{school['key']}_{t + 1}"
+        conn.execute(
+            """INSERT INTO viva_events (id, professor_id, upload_id, upload_ids, title, event_date, start_time, end_time,
+                                        status, max_students, num_questions, marks_per_question, question_types,
+                                        type_marks, total_marks, questions_json, created_at, mode)
+               VALUES (?,?,?,?,?,?,'','','scheduled',60,?,1,?,?,?,?,?,?)""",
+            (eid, tid, content[key], json.dumps([content[key]]), title, when.date().isoformat(), len(paper),
+             json.dumps(counts), json.dumps(TYPE_MARKS), total, json.dumps(paper), _ts(when), mode))
+        created["tests"] += 1
+        event = {"id": eid, "upload_id": content[key], "total_marks": total}
+
+        roster = rng.sample(students, k=min(len(students), rng.randint(30, 40)))
+        recent = days_ago <= 4
+        finished_share = rng.uniform(0.35, 0.6) if recent else rng.uniform(0.8, 0.97)
+        for roll, name, skill in roster:
+            conn.execute("INSERT INTO event_students (id, event_id, roll_number, name, email, added_at) "
+                         "VALUES (?,?,?,?,'',?)", (f"demo_es_{uuid.uuid4().hex[:12]}", eid, roll, name, _ts(when)))
+            if rng.random() < finished_share:
+                start = when + timedelta(hours=rng.uniform(0.5, 30 if recent else 72))
+                session_ids.append(_attempt(conn, event, paper, roll, name,
+                                            min(0.98, max(0.1, skill + rng.gauss(0, 0.08))), start, rng))
+                created["attempts"] += 1
+    conn.commit()
+
+
+def _seed_groups(conn, now: datetime, created: dict):
+    for g in GROUPS:
+        gid = f"demo_group_{g['key']}"
+        if conn.execute("SELECT 1 FROM school_groups WHERE id=?", (gid,)).fetchone():
+            continue
+        when = _ts(now - timedelta(days=95))
+        conn.execute("INSERT INTO school_groups (id, name, code, created_at) VALUES (?,?,?,?)", (gid, g["name"], g["code"], when))
+        conn.execute("INSERT INTO admins (id, username, password_hash, display_name, role, school_id, group_id, created_at) "
+                     "VALUES (?,?,?,?,'group',NULL,?,?)",
+                     (f"demo_gadmin_{g['key']}", g["admin"][0], _hash(PASSWORD), g["admin"][1], gid, when))
+        created["groups"] = created.get("groups", 0) + 1
+        created["admins"] += 1
+    conn.commit()
+
+
 # ── main ──────────────────────────────────────────────────────────────────
 
 def _exists(conn) -> bool:
@@ -227,6 +348,7 @@ def remove():
     conn.execute("DELETE FROM professors WHERE id LIKE 'demo_%'")
     conn.execute("DELETE FROM admins WHERE id LIKE 'demo_%'")
     conn.execute("DELETE FROM schools WHERE id LIKE 'demo_%'")
+    conn.execute("DELETE FROM school_groups WHERE id LIKE 'demo_%'")
     conn.commit()
     conn.close()
     shutil.rmtree(SESSIONS_ROOT, ignore_errors=True)
@@ -246,101 +368,56 @@ def seed():
     created = {"schools": 0, "admins": 0, "teachers": 0, "students": 0, "content": 0, "tests": 0, "attempts": 0}
     session_ids = []
 
+    _seed_groups(conn, now, created)
     for school in SCHOOLS:
-        sid = f"demo_school_{school['key']}"
-        opened = now - timedelta(days=rng.randint(70, 90))
-        conn.execute("INSERT INTO schools (id, name, code, city, created_at) VALUES (?,?,?,?,?)",
-                     (sid, school["name"], school["code"], school["city"], _ts(opened)))
-        admin_id = f"demo_admin_{school['key']}"
-        conn.execute("INSERT INTO admins (id, username, password_hash, display_name, role, school_id, created_at) "
-                     "VALUES (?,?,?,?,'school',?,?)",
-                     (admin_id, school["admin"][0], _hash(PASSWORD), school["admin"][1], sid, _ts(opened)))
-        created["schools"] += 1
-        created["admins"] += 1
-
-        teacher_ids = []
-        for i, (user, name) in enumerate(school["teachers"]):
-            tid = f"demo_prof_{school['key']}_{i + 1}"
-            conn.execute("INSERT INTO professors (id, username, password_hash, display_name, school_id, created_at) "
-                         "VALUES (?,?,?,?,?,?)", (tid, user, _hash(PASSWORD), name, sid, _ts(opened + timedelta(days=1 + i))))
-            teacher_ids.append(tid)
-            created["teachers"] += 1
-
-        # students: a stable "skill" each, so a student does similarly well across tests
-        students = []
-        used = set()
-        for n in range(1, rng.randint(42, 48) + 1):
-            while True:
-                full = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
-                if full not in used:
-                    used.add(full)
-                    break
-            roll = f"{school['roll']}{n:03d}"
-            skill = min(0.97, max(0.25, rng.gauss(0.68, 0.16)))
-            students.append((roll, full, skill))
-            conn.execute("INSERT INTO students (id, roll_number, name, master_folder, total_uploads, created_at, "
-                         "roster_uploaded, school_id) VALUES (?,?,?,'',0,?,TRUE,?)",
-                         (roll, roll, full, _ts(opened + timedelta(days=3)), sid))
-            created["students"] += 1
-
-        content = {}
-        for k, key in enumerate(school["subjects"]):
-            content[key] = _write_content(conn, school, subjects[key], sid, admin_id, opened + timedelta(days=2 + k))
-            created["content"] += 1
-
-        # tests: each subject gets 1–2 tests by different teachers, spread over the last six weeks
-        plan = []
-        for k, key in enumerate(school["subjects"]):
-            for j in range(rng.choice([1, 2])):
-                plan.append((key, teacher_ids[(k + j) % len(teacher_ids)], TITLES[key][j]))
-        plan.sort(key=lambda _: rng.random())
-        for t, (key, tid, title) in enumerate(plan):
-            days_ago = 42 - t * (40 // max(1, len(plan))) - rng.randint(0, 3)
-            when = now - timedelta(days=max(1, days_ago), hours=rng.randint(1, 6))
-            mode = "guided" if "Practice" in title else "unguided"
-            paper = [dict(q, marks=TYPE_MARKS[q["type"]]) for q in subjects[key]["paper"]]
-            # questions keep the hand-written order, but MCQ options are shuffled per test
-            for q in paper:
-                if q["type"] == "mcq":
-                    right = q["options"][q["correct_index"]]
-                    opts = q["options"][:]
-                    rng.shuffle(opts)
-                    q["options"], q["correct_index"] = opts, opts.index(right)
-            counts = {ty: sum(1 for q in paper if q["type"] == ty) for ty in question_gen.TYPES}
-            total = question_gen.paper_total(paper)
-            eid = f"demo_ev_{school['key']}_{t + 1}"
-            conn.execute(
-                """INSERT INTO viva_events (id, professor_id, upload_id, upload_ids, title, event_date, start_time, end_time,
-                                            status, max_students, num_questions, marks_per_question, question_types,
-                                            type_marks, total_marks, questions_json, created_at, mode)
-                   VALUES (?,?,?,?,?,?,'','','scheduled',60,?,1,?,?,?,?,?,?)""",
-                (eid, tid, content[key], json.dumps([content[key]]), title, when.date().isoformat(), len(paper),
-                 json.dumps(counts), json.dumps(TYPE_MARKS), total, json.dumps(paper), _ts(when), mode))
-            created["tests"] += 1
-            event = {"id": eid, "upload_id": content[key], "total_marks": total}
-
-            roster = rng.sample(students, k=min(len(students), rng.randint(30, 40)))
-            recent = days_ago <= 4
-            finished_share = rng.uniform(0.35, 0.6) if recent else rng.uniform(0.8, 0.97)
-            for roll, name, skill in roster:
-                conn.execute("INSERT INTO event_students (id, event_id, roll_number, name, email, added_at) "
-                             "VALUES (?,?,?,?,'',?)", (f"demo_es_{uuid.uuid4().hex[:12]}", eid, roll, name, _ts(when)))
-                if rng.random() < finished_share:
-                    start = when + timedelta(hours=rng.uniform(0.5, 30 if recent else 72))
-                    session_ids.append(_attempt(conn, event, paper, roll, name,
-                                                min(0.98, max(0.1, skill + rng.gauss(0, 0.08))), start, rng))
-                    created["attempts"] += 1
-        conn.commit()
+        _seed_school(conn, school, rng, subjects, now, created, session_ids)
     conn.close()
 
+    _report(session_ids, created)
+
+
+def add_groups():
+    """For a portal seeded before school groups existed: add the demo groups, put the existing
+    demo schools in them and add the demo branches that are missing. Leaves everything else alone."""
+    init_db()
+    conn = get_conn()
+    if not _exists(conn):
+        conn.close()
+        sys.exit("No demo data yet. Run without flags to add all of it.")
+    rng = random.Random(2027)
+    subjects = {s["key"]: s for s in SUBJECTS}
+    now = datetime.now(IST)
+    created = {"schools": 0, "admins": 0, "teachers": 0, "students": 0, "content": 0, "tests": 0, "attempts": 0}
+    session_ids = []
+    _seed_groups(conn, now, created)
+    for school in SCHOOLS:
+        sid = f"demo_school_{school['key']}"
+        if conn.execute("SELECT 1 FROM schools WHERE id=?", (sid,)).fetchone():
+            if school.get("group"):
+                conn.execute("UPDATE schools SET group_id=? WHERE id=?", (f"demo_group_{school['group']}", sid))
+                conn.commit()
+            continue
+        _seed_school(conn, school, rng, subjects, now, created, session_ids)
+    conn.close()
+    _report(session_ids, created)
+
+
+def _report(session_ids: list, created: dict):
     from ..services import results_sync
     synced = sum(1 for s in session_ids if results_sync.sync_attempt(s))
     print("Demo data added:", ", ".join(f"{v} {k}" for k, v in created.items()), f"({synced} synced to reports)")
     print(f"Logins (password for all: {PASSWORD}):")
+    for g in GROUPS:
+        print(f"  {g['name']}: group admin {g['admin'][0]}")
     for s in SCHOOLS:
         print(f"  {s['name']}: school admin {s['admin'][0]}; teachers {', '.join(u for u, _ in s['teachers'])}; "
               f"students {s['roll']}001 … (any name)")
 
 
 if __name__ == "__main__":
-    remove() if "--remove" in sys.argv else seed()
+    if "--remove" in sys.argv:
+        remove()
+    elif "--groups" in sys.argv:
+        add_groups()
+    else:
+        seed()

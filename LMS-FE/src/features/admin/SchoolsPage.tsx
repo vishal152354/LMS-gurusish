@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowRight, Award, Building2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowRight, Award, Building2, MapPin, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -15,14 +15,16 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { adminApi } from '@/services/adminApi'
 import { apiError } from '@/services/http'
 import { useAppDispatch } from '@/store'
 import { adminViewSchoolSet } from '@/store/authSlice'
-import type { School } from '@/types/api'
+import type { School, SchoolGroup } from '@/types/api'
 import { adminChanged } from './adminEvents'
+import { useAdminScope } from './scope'
 
 const tone = (pct: number | null) =>
   pct === null ? 'text-muted-foreground' : pct >= 60 ? 'text-success-text' : pct >= 40 ? 'text-warning-text' : 'text-destructive-text'
@@ -34,6 +36,7 @@ export default function SchoolsPage() {
   const [certFor, setCertFor] = useState<School | null>(null)
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const { isSuper, isGroup } = useAdminScope()
 
   const load = useCallback(async () => {
     try { setSchools(await adminApi.listSchools()) } catch (e) { toast.error(apiError(e)); setSchools([]) }
@@ -55,9 +58,11 @@ export default function SchoolsPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Schools"
-        description="Every school on the portal. Open a school to see and manage its admins, teachers, students, content and results; its school admins see only that school."
-        actions={<Button onClick={() => setEditing('new')}><Plus />Add school</Button>} />
+      <PageHeader title={isGroup ? 'Branches' : 'Schools'}
+        description={isGroup
+          ? 'Every branch in your school group. Open a branch to see and manage its admins, teachers, students, content and results; its school admins see only that branch.'
+          : 'Every school on the portal. Open a school to see and manage its admins, teachers, students, content and results; its school admins see only that school.'}
+        actions={<Button onClick={() => setEditing('new')}><Plus />{isGroup ? 'Add branch' : 'Add school'}</Button>} />
 
       <div className="grid gap-4 md:grid-cols-2">
         {!schools && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-52 rounded-xl" />)}
@@ -72,12 +77,19 @@ export default function SchoolsPage() {
                     <h3 className="truncate text-lg font-semibold">{s.name}</h3>
                     <Badge variant="accent">{s.code}</Badge>
                   </div>
-                  {s.city && <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5" />{s.city}</p>}
+                  {(s.city || (isSuper && s.group_name)) && (
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                      {s.city && <span className="flex items-center gap-1"><MapPin className="size-3.5" />{s.city}</span>}
+                      {isSuper && s.group_name && <span className="flex items-center gap-1"><Network className="size-3.5" />{s.group_name}</span>}
+                    </p>
+                  )}
                 </div>
                 <div className="flex">
                   <Button size="icon" variant="ghost" className="size-8" onClick={() => setEditing(s)} aria-label={`Edit ${s.name}`} title="Edit"><Pencil /></Button>
-                  <Button size="icon" variant="ghost" className="size-8 hover:text-destructive-text" onClick={() => setToDelete(s)}
-                    aria-label={`Delete ${s.name}`} title="Delete"><Trash2 /></Button>
+                  {isSuper && (
+                    <Button size="icon" variant="ghost" className="size-8 hover:text-destructive-text" onClick={() => setToDelete(s)}
+                      aria-label={`Delete ${s.name}`} title="Delete"><Trash2 /></Button>
+                  )}
                 </div>
               </div>
 
@@ -92,8 +104,10 @@ export default function SchoolsPage() {
                 ))}
               </div>
 
-              <button type="button" onClick={() => setCertFor(s)}
-                className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm transition-colors hover:border-accent/40 hover:bg-accent-soft">
+              <button type="button" onClick={() => isSuper && setCertFor(s)} disabled={!isSuper}
+                title={isSuper ? undefined : 'Only the super admin can switch certificates on or off'}
+                className={cn('flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm transition-colors',
+                  isSuper && 'hover:border-accent/40 hover:bg-accent-soft')}>
                 <Award className={cn('size-4 shrink-0', s.certificates_enabled ? 'text-accent' : 'text-muted-foreground')} />
                 <span className="flex-1">
                   Certificates{' '}
@@ -109,7 +123,7 @@ export default function SchoolsPage() {
                   Average score{' '}
                   <span className={cn('font-semibold tabular', tone(s.average_pct))}>{s.average_pct === null ? '—' : `${s.average_pct}%`}</span>
                 </p>
-                <Button size="sm" variant="outline" onClick={() => open(s)}>Open school<ArrowRight /></Button>
+                <Button size="sm" variant="outline" onClick={() => open(s)}>{isGroup ? 'Open branch' : 'Open school'}<ArrowRight /></Button>
               </div>
             </CardContent>
           </Card>
@@ -144,21 +158,30 @@ const schema = z.object({
 })
 type V = z.infer<typeof schema>
 
+const NO_GROUP = '__none__'
+
 function SchoolDialog({ school, onClose, onSaved }: { school: School | 'new' | null; onClose: () => void; onSaved: () => void }) {
   const isNew = school === 'new'
+  const { isSuper, isGroup } = useAdminScope()
+  const [groups, setGroups] = useState<SchoolGroup[]>([])
+  const [groupId, setGroupId] = useState(NO_GROUP)
+  const noun = isGroup ? 'branch' : 'school'
   const form = useForm<V>({ resolver: zodResolver(schema), defaultValues: { name: '', city: '', code: '' } })
   useEffect(() => {
     if (school) form.reset(isNew ? { name: '', city: '', code: '' } : { name: school.name, city: school.city, code: school.code })
+    if (school) setGroupId(!isNew && school.group_id ? school.group_id : NO_GROUP)
   }, [school, isNew, form])
+  useEffect(() => { if (school && isSuper) adminApi.listGroups().then(setGroups).catch(() => setGroups([])) }, [school, isSuper])
 
   async function onSubmit(v: V) {
+    const group = isSuper ? { group_id: groupId === NO_GROUP ? null : groupId } : {}
     try {
       if (isNew) {
-        const r = await adminApi.createSchool({ name: v.name, city: v.city, code: v.code || undefined })
-        toast.success(`${r.name} added`, { description: `School code ${r.code}. Next, add a school admin for it on the Admins page.` })
+        const r = await adminApi.createSchool({ name: v.name, city: v.city, code: v.code || undefined, ...group })
+        toast.success(`${r.name} added`, { description: `Code ${r.code}. Next, add a school admin for it on the Admins page.` })
       } else if (school) {
-        await adminApi.updateSchool(school.id, { name: v.name, city: v.city })
-        toast.success('School updated')
+        await adminApi.updateSchool(school.id, { name: v.name, city: v.city, ...group })
+        toast.success(isGroup ? 'Branch updated' : 'School updated')
       }
       onSaved()
       onClose()
@@ -169,8 +192,12 @@ function SchoolDialog({ school, onClose, onSaved }: { school: School | 'new' | n
     <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isNew ? 'Add a school' : 'Edit school'}</DialogTitle>
-          <DialogDescription>{isNew ? 'A school starts empty. Add its school admin next — they can add teachers and content.' : 'Change the school’s name or city.'}</DialogDescription>
+          <DialogTitle>{isNew ? `Add a ${noun}` : `Edit ${noun}`}</DialogTitle>
+          <DialogDescription>
+            {isNew
+              ? `A ${noun} starts empty. Add its school admin next — they can add teachers and content.${isGroup ? ' It joins your school group.' : ''}`
+              : `Change the ${noun}’s name or city${isSuper ? ', or its school group' : ''}.`}
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
@@ -180,6 +207,19 @@ function SchoolDialog({ school, onClose, onSaved }: { school: School | 'new' | n
             <FormField control={form.control} name="city" render={({ field }) => (
               <FormItem><FormLabel>City</FormLabel><FormControl><Input placeholder="e.g. Chennai" {...field} /></FormControl><FormMessage /></FormItem>
             )} />
+            {isSuper && (
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold" htmlFor="school-group">School group</label>
+                <Select value={groupId} onValueChange={setGroupId}>
+                  <SelectTrigger id="school-group"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_GROUP}>Not in a group</SelectItem>
+                    {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Branches of one school go in the same group, so its group admin can manage them all.</p>
+              </div>
+            )}
             {isNew && (
               <FormField control={form.control} name="code" render={({ field }) => (
                 <FormItem>
@@ -192,7 +232,7 @@ function SchoolDialog({ school, onClose, onSaved }: { school: School | 'new' | n
             )}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-              <Button type="submit" loading={form.formState.isSubmitting}>{isNew ? 'Add school' : 'Save'}</Button>
+              <Button type="submit" loading={form.formState.isSubmitting}>{isNew ? `Add ${noun}` : 'Save'}</Button>
             </DialogFooter>
           </form>
         </Form>
