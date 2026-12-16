@@ -8,7 +8,7 @@ import type { QuestionLogEntry } from '@/types/api'
 const fmt = (n: number) => String(Math.round(n * 100) / 100)
 
 /** Guided tests: how the answer just given was marked, and why. */
-export function AnswerFeedback({ review, last, onNext }: { review: QuestionLogEntry; last: boolean; onNext: () => void }) {
+export function AnswerFeedback({ review, last, onNext, nextLabel }: { review: QuestionLogEntry; last: boolean; onNext: () => void; nextLabel?: string }) {
   const next = useRef<HTMLButtonElement>(null)
   useEffect(() => { const t = window.setTimeout(() => next.current?.focus(), 300); return () => window.clearTimeout(t) }, [review])
 
@@ -69,7 +69,7 @@ export function AnswerFeedback({ review, last, onNext }: { review: QuestionLogEn
         )}
 
         <Button ref={next} size="lg" onClick={onNext} className="self-end">
-          {last ? 'See my result' : 'Next question'}<ArrowRight />
+          {nextLabel ?? (last ? 'See my result' : 'Next question')}<ArrowRight />
         </Button>
       </CardContent>
     </Card>

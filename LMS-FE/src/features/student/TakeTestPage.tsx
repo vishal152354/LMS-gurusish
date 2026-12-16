@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { AlertTriangle, BookOpen, GraduationCap, ListChecks, Loader2, Maximize, PenLine, Shuffle, ShieldAlert, Timer } from 'lucide-react'
+import {
+  AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Eraser, Flag, GraduationCap, ListChecks, Loader2, Maximize, PenLine, Send,
+  Shuffle, ShieldAlert, Timer,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Brand } from '@/components/Brand'
 import { Badge } from '@/components/ui/badge'
@@ -9,18 +12,21 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
 import { useGuide, useTour } from '@/features/guide/guideContext'
+import { cn } from '@/lib/utils'
 import { Elephant } from '@/features/guide/Elephant'
 import { exitFullscreen, useIntegrityGuard } from '@/hooks/useIntegrityGuard'
 import { apiError } from '@/services/http'
 import { studentApi } from '@/services/studentApi'
 import { useAppDispatch, useAppSelector } from '@/store'
 import { resultSaved } from '@/store/resultsSlice'
-import type { AnswerInput, FinalResult, FlashcardDeck as Deck, QuestionLogEntry, QuestionView, StartTestResponse, StudentTest } from '@/types/api'
+import type { AnswerInput, FlashcardDeck as Deck, QuestionLogEntry, QuestionView, SaveAnswerInput, StartTestResponse, StudentTest } from '@/types/api'
 import { AnswerBoard } from './AnswerBoard'
 import { AnswerFeedback } from './AnswerFeedback'
 import { FlashcardDeck } from './FlashcardDeck'
 import { FillBlankBoard } from './FillBlankBoard'
 import { MatchBoard } from './MatchBoard'
+import { QuestionPalette, SummaryTile } from './QuestionPalette'
+import { hasAnswer, letterIndex } from './testNav'
 
 type Phase = 'ready' | 'study' | 'starting' | 'question' | 'finishing' | 'error'
 
@@ -49,21 +55,31 @@ export default function TakeTestPage() {
   const [phase, setPhase] = useState<Phase>('ready')
   const [error, setError] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
-  const [question, setQuestion] = useState<QuestionView | null>(null)
-  const [number, setNumber] = useState(1)
-  const [total, setTotal] = useState(test?.num_questions ?? 0)
+  const [paper, setPaper] = useState<QuestionView[]>([])
+  const [number, setNumber] = useState(1)                       // question on screen (1-based)
+  const [visited, setVisited] = useState<Set<number>>(() => new Set([1]))
+  const [marked, setMarked] = useState<Set<number>>(() => new Set())
+  const [reviews, setReviews] = useState<Record<number, QuestionLogEntry>>({})   // guided: answers already marked
+  const [, setDraftTick] = useState(0)                           // re-render when an answer changes
+  const [resetKey, setResetKey] = useState(0)                    // remount the board after "Clear response"
   const [submitting, setSubmitting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  // Guided tests: the study deck, and the marked answer shown before moving on
+  // Guided tests: the study deck
   const [guided, setGuided] = useState(test?.mode === 'guided')
   const [deck, setDeck] = useState<Deck | null>(null)
   const [deckOpen, setDeckOpen] = useState(false)
-  const [review, setReview] = useState<QuestionLogEntry | null>(null)
-  const [upNext, setUpNext] = useState<{ question: QuestionView; number: number } | null>(null)
-  const [finalResult, setFinalResult] = useState<FinalResult | null>(null)
+
+  // Answers as the student leaves them, per question; saved to the server when they move on
+  const drafts = useRef<Record<number, AnswerInput>>({})
+  const savedAs = useRef<Record<number, string>>({})
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   const integrity = useIntegrityGuard(sessionId)
   const inProgress = phase === 'question'
+  const total = paper.length || test?.num_questions || 0
+  const question = paper[number - 1] ?? null
+  const review = reviews[number] ?? null
 
   // Ellie: the intro tour before starting, then a short tour the first time each question type appears
   useTour(question ? TYPE_META[question.type].tour : 'test-intro', phase === 'ready' || phase === 'question')
@@ -106,9 +122,8 @@ export default function TakeTestPage() {
     try {
       const r = await studentApi.startTest(student.id, uploadId, eventId)
       setSessionId(r.session_id)
-      setTotal(r.total_questions)
-      setNumber(r.question_number)
-      setQuestion(viewOf(r))
+      setPaper(r.questions?.length ? r.questions : [viewOf(r)])
+      setNumber(1)
       if (r.mode) setGuided(r.mode === 'guided')
       setPhase('question')
       guide.say('Let’s go! You’ve got this.', 'cheer', 2200)
@@ -119,34 +134,107 @@ export default function TakeTestPage() {
     }
   }
 
-  async function submit(input: AnswerInput) {
+  // ── answers ────────────────────────────────────────────────
+  const isAnswered = (n: number) => (guided ? !!reviews[n] : hasAnswer(drafts.current[n]))
+  const answeredCount = paper.reduce((c, _, i) => c + (isAnswered(i + 1) ? 1 : 0), 0)
+
+  function setDraft(n: number, a: AnswerInput) {
+    drafts.current[n] = a
+    setDraftTick((t) => t + 1)
+  }
+
+  /** Queue a save so they reach the server in order; a failed one is reported, not retried. */
+  function send(input: SaveAnswerInput) {
+    if (!sessionId) return
+    const job = queue.current.then(() => studentApi.saveAnswer(sessionId, input))
+      .catch((e) => { toast.error('Answer not saved', { description: apiError(e) }) })
+    queue.current = job
+    return job
+  }
+
+  /** Unguided: save the answer to question n if it changed since it was last saved. */
+  function persist(n: number) {
+    if (guided) return
+    const d = drafts.current[n] ?? {}
+    const key = JSON.stringify(hasAnswer(d) ? d : {})
+    if (savedAs.current[n] === key || (savedAs.current[n] === undefined && key === '{}')) return
+    savedAs.current[n] = key
+    send({ question_number: n, ...(d.match ? { match: d.match } : { answer_text: hasAnswer(d) ? d.answer_text ?? '' : '' }) })
+  }
+
+  function go(n: number) {
+    if (n < 1 || n > total || n === number) return
+    persist(number)
+    setNumber(n)
+    setVisited((v) => new Set(v).add(n))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // The board's own button: "Save & next" (unguided) or "Submit answer" (guided: marked straight away)
+  async function submitAnswer(input: AnswerInput) {
+    const n = number
+    setDraft(n, input)
+    if (!guided) {
+      persist(n)
+      const left = total - answeredCount
+      if (n < total) {
+        guide.say(left > 0 ? `${CHEERS[n % CHEERS.length]} ${left} to go.` : CHEERS[n % CHEERS.length], 'talk', 1800)
+        go(n + 1)
+      } else {
+        setConfirmOpen(true)
+      }
+      return
+    }
     if (!sessionId || submitting) return
     setSubmitting(true)
     try {
-      const r = await studentApi.answer(sessionId, input)
-      if (r.viva_complete) {
-        dispatch(resultSaved({ eventId, result: r, title: test?.title }))
-        if (r.review) {                       // guided: show the last answer before the result
-          setReview(r.review); setFinalResult(r)
-          sayVerdict(r.review)
-          return
-        }
-        finish()
-        return
-      }
-      if (r.review) {                         // guided: show how it was marked, then move on
-        setReview(r.review)
-        setUpNext({ question: r.question, number: r.question_number })
+      await queue.current
+      const r = await studentApi.saveAnswer(sessionId, { question_number: n, ...input })
+      if (r.review) {
+        setReviews((x) => ({ ...x, [n]: r.review! }))
         sayVerdict(r.review)
-        return
       }
-      const left = r.total_questions - r.question_number + 1
-      guide.say(`${CHEERS[r.answered % CHEERS.length]} ${left} to go.`, 'talk', 1800)
-      setQuestion(r.question)
-      setNumber(r.question_number)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (e) {
       toast.error('Answer not saved', { description: apiError(e) })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function toggleMark() {
+    const n = number
+    const on = !marked.has(n)
+    setMarked((m) => { const x = new Set(m); if (on) x.add(n); else x.delete(n); return x })
+    send({ question_number: n, marked: on })
+    if (on) guide.say('Marked for review. Come back to it before you submit.', 'talk', 2000)
+  }
+
+  function clearResponse() {
+    setDraft(number, {})
+    setResetKey((k) => k + 1)
+  }
+
+  /** Guided, after seeing the feedback: the next question not answered yet (or the submit screen). */
+  function nextUnanswered() {
+    for (let k = 1; k <= total; k++) {
+      const n = ((number - 1 + k) % total) + 1
+      if (!reviews[n] && n !== number) { go(n); return }
+    }
+    setConfirmOpen(true)
+  }
+
+  async function submitTest() {
+    if (!sessionId) return
+    setSubmitting(true)
+    try {
+      persist(number)
+      await queue.current
+      const r = await studentApi.finishTest(sessionId)
+      dispatch(resultSaved({ eventId, result: r, title: test?.title }))
+      setConfirmOpen(false)
+      finish()
+    } catch (e) {
+      toast.error('Couldn’t submit the test', { description: apiError(e) })
     } finally {
       setSubmitting(false)
     }
@@ -163,20 +251,10 @@ export default function TakeTestPage() {
     else guide.say('Not quite. Have a look at why.', 'talk', 2200)
   }
 
-  function next() {
-    setReview(null)
-    if (finalResult) { finish(); return }
-    if (upNext) {
-      setQuestion(upNext.question)
-      setNumber(upNext.number)
-      setUpNext(null)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-  }
-
-  const reviewing = review !== null
-  const pct = total ? ((number - 1 + (reviewing ? 1 : 0)) / total) * 100 : 0
+  const pct = total ? (answeredCount / total) * 100 : 0
   const mmss = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
+  const markedCount = marked.size
+  const draft = drafts.current[number]
 
   // ── finished: Ellie celebrates while the result loads ───────
   if (phase === 'finishing') {
@@ -237,12 +315,14 @@ export default function TakeTestPage() {
                     <li>• Study the flashcards first. They cover the ideas in this test.</li>
                     <li>• The test opens full-screen.</li>
                     <li>• <span className="font-semibold text-foreground">After every question you’ll see if you were right</span>, the correct answer and why.</li>
+                    <li>• Skip a question or mark it for review, and come back to it with Previous, Next or the question grid.</li>
                   </ul>
                 ) : (
                   <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
                     <li>• The test opens full-screen.</li>
                     <li>• Questions can be multiple choice, fill in the blank, or match the following.</li>
-                    <li>• <span className="font-semibold text-foreground">Your score and the answers appear only at the end</span>, after the last question.</li>
+                    <li>• Move freely with <span className="font-semibold text-foreground">Previous</span> and <span className="font-semibold text-foreground">Next</span>, change any answer, and <span className="font-semibold text-foreground">mark questions for review</span> to come back to.</li>
+                    <li>• <span className="font-semibold text-foreground">Your score and the answers appear only after you submit the test.</span></li>
                   </ul>
                 )}
                 {guided && (
@@ -264,15 +344,19 @@ export default function TakeTestPage() {
 
   const meta = question ? TYPE_META[question.type] : TYPE_META.mcq
   const TypeIcon = meta.icon
+  const locked = submitting || !!review
+  const boardKey = `${number}-${resetKey}`
+  const saveLabel = guided ? 'Submit answer' : number < total ? 'Save & next' : 'Save answer'
+  const isMarked = marked.has(number)
 
   // ── test in progress ──────────────────────────────────────
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-28">
       <header className="sticky top-0 z-30 brand-bar shadow-[0_6px_20px_rgb(90_79_192/0.25)]">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-4 px-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{test?.title ?? 'Test'}</div>
-            <div className="text-xs text-muted-foreground tabular">Question {number} of {total}</div>
+            <div className="text-xs text-muted-foreground tabular">Question {number} of {total} · {answeredCount} answered</div>
           </div>
           {guided && (
             <Button size="sm" variant="ghost" onClick={() => setDeckOpen(true)} aria-label="Open the flashcards">
@@ -287,54 +371,121 @@ export default function TakeTestPage() {
               <ShieldAlert className="size-3" />{integrity.warnings}
             </Badge>
           )}
+          <Button size="sm" onClick={() => setConfirmOpen(true)}><Send />Submit test</Button>
         </div>
-        <Progress value={pct} className="h-1 rounded-none" aria-label="Test progress" />
+        <Progress value={pct} className="h-1 rounded-none" aria-label="Questions answered" />
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        {!integrity.isFullscreen && (
-          <button onClick={integrity.enterFullscreen}
-            className="mb-5 flex w-full items-center justify-center gap-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-2 text-sm text-warning-text hover:brightness-110 cursor-pointer">
-            <Maximize className="size-4" />You left full-screen — click to return
-          </button>
-        )}
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <main className="min-w-0">
+          {!integrity.isFullscreen && (
+            <button onClick={integrity.enterFullscreen}
+              className="mb-5 flex w-full items-center justify-center gap-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-2 text-sm text-warning-text hover:brightness-110 cursor-pointer">
+              <Maximize className="size-4" />You left full-screen — click to return
+            </button>
+          )}
 
-        {question && (
-          <div key={number} className="animate-fade-up">
-            <Card data-tour="question-card">
-              <CardContent className="p-6 sm:p-7">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground tabular">Question {number} of {total}</p>
-                  <Badge variant="accent"><TypeIcon className="size-3" />{meta.label}</Badge>
-                </div>
-                {question.type !== 'fill_blank' && (
-                  <h2 className="mt-3 text-lg font-semibold leading-relaxed sm:text-xl">{question.question}</h2>
+          {question && (
+            <div key={number} className="animate-fade-up">
+              <Card data-tour="question-card">
+                <CardContent className="p-6 sm:p-7">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground tabular">Question {number} of {total}</p>
+                    <Badge variant="accent"><TypeIcon className="size-3" />{meta.label}</Badge>
+                    {isMarked && <Badge variant="warning"><Flag className="size-3" />Marked for review</Badge>}
+                  </div>
+                  {question.type !== 'fill_blank' && (
+                    <h2 className="mt-3 text-lg font-semibold leading-relaxed sm:text-xl">{question.question}</h2>
+                  )}
+                  {question.type === 'fill_blank' && (
+                    <h2 className="mt-3 text-base font-semibold text-muted-foreground">Complete the sentence:</h2>
+                  )}
+                </CardContent>
+              </Card>
+              <div className="mt-5">
+                {question.type === 'mcq' && (
+                  <AnswerBoard key={boardKey} options={question.options} locked={locked} submitting={submitting} submitLabel={saveLabel}
+                    initial={review?.selected_index ?? letterIndex(draft?.answer_text)}
+                    onChange={(i) => setDraft(number, i === null ? {} : { answer_text: String.fromCharCode(65 + i) })}
+                    reveal={review && review.correct_index != null ? { correct: review.correct_index, chosen: review.selected_index ?? -1 } : null}
+                    keyboardEnabled={!integrity.showWarning && !guide.touring && !review && !deckOpen && !confirmOpen}
+                    onSubmit={(i) => submitAnswer({ answer_text: String.fromCharCode(65 + i) })} />
                 )}
                 {question.type === 'fill_blank' && (
-                  <h2 className="mt-3 text-base font-semibold text-muted-foreground">Complete the sentence:</h2>
+                  <FillBlankBoard key={boardKey} question={question.question} locked={locked} submitting={submitting} submitLabel={saveLabel}
+                    initial={review?.student_answer ?? draft?.answer_text ?? ''}
+                    onChange={(text) => setDraft(number, { answer_text: text })}
+                    onSubmit={(text) => submitAnswer({ answer_text: text })} />
                 )}
-              </CardContent>
-            </Card>
-            <div className="mt-5">
-              {question.type === 'mcq' && (
-                <AnswerBoard options={question.options} locked={submitting || reviewing} submitting={submitting}
-                  reveal={review && review.correct_index != null ? { correct: review.correct_index, chosen: review.selected_index ?? -1 } : null}
-                  keyboardEnabled={!integrity.showWarning && !guide.touring && !reviewing && !deckOpen}
-                  onSubmit={(i) => submit({ answer_text: String.fromCharCode(65 + i) })} />
-              )}
-              {question.type === 'fill_blank' && (
-                <FillBlankBoard question={question.question} locked={submitting || reviewing} submitting={submitting}
-                  onSubmit={(text) => submit({ answer_text: text })} />
-              )}
-              {question.type === 'match' && (
-                <MatchBoard left={question.left} right={question.right} locked={submitting || reviewing} submitting={submitting}
-                  onSubmit={(picks) => submit({ match: picks })} />
+                {question.type === 'match' && (
+                  <MatchBoard key={boardKey} left={question.left} right={question.right} locked={locked} submitting={submitting} submitLabel={saveLabel}
+                    initial={draft?.match ?? null}
+                    onChange={(picks) => setDraft(number, { match: picks })}
+                    onSubmit={(picks) => submitAnswer({ match: picks })} />
+                )}
+              </div>
+              {review && (
+                <AnswerFeedback review={review} last={false} onNext={nextUnanswered}
+                  nextLabel={answeredCount >= total ? 'Finish the test' : 'Next unanswered question'} />
               )}
             </div>
-            {review && <AnswerFeedback review={review} last={!!finalResult} onNext={next} />}
+          )}
+        </main>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <QuestionPalette total={total} current={number} visited={visited} marked={marked} answered={isAnswered} onGo={go} />
+        </aside>
+      </div>
+
+      {/* Previous · Mark for review · Clear · Next */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur" aria-label="Move between questions">
+        {/* right padding keeps Next clear of Ellie’s button in the corner */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 py-3 pl-4 pr-20 sm:pr-24">
+          <Button variant="outline" onClick={() => go(number - 1)} disabled={number <= 1}><ChevronLeft />Previous</Button>
+          <Button variant={isMarked ? 'accent' : 'ghost'} onClick={toggleMark} aria-pressed={isMarked}>
+            <Flag className={cn(isMarked && 'fill-current text-warning')} />{isMarked ? 'Unmark review' : 'Mark for review'}
+          </Button>
+          {!guided && hasAnswer(draft) && (
+            <Button variant="ghost" onClick={clearResponse}><Eraser /><span className="hidden sm:inline">Clear response</span></Button>
+          )}
+          <div className="flex-1" />
+          {number < total
+            ? <Button onClick={() => go(number + 1)}>Next<ChevronRight /></Button>
+            : <Button onClick={() => setConfirmOpen(true)}><Send />Submit test</Button>}
+        </div>
+      </nav>
+
+      {/* submit: a summary first, so nothing is left behind by accident */}
+      <Dialog open={confirmOpen} onOpenChange={(o) => !submitting && setConfirmOpen(o)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Submit the test?</DialogTitle>
+            <DialogDescription>
+              You can’t change your answers after submitting.
+              {total - answeredCount > 0 ? ' Unanswered questions score 0 marks.' : ''}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <SummaryTile label="Answered" value={answeredCount} tone="success" />
+            <SummaryTile label="Not answered" value={total - answeredCount} tone={total - answeredCount ? 'destructive' : 'muted'} />
+            <SummaryTile label="Marked for review" value={markedCount} tone={markedCount ? 'warning' : 'muted'} />
           </div>
-        )}
-      </main>
+          {(markedCount > 0 || total - answeredCount > 0) && (
+            <div className="flex flex-wrap gap-1.5">
+              {paper.map((_, i) => i + 1).filter((n) => marked.has(n) || !isAnswered(n)).map((n) => (
+                <button key={n} type="button" onClick={() => { setConfirmOpen(false); go(n) }}
+                  className="rounded-md border border-border px-2.5 py-1 text-sm tabular hover:border-accent/50 hover:bg-accent-soft">
+                  Q{n}{marked.has(n) ? ' · review' : ''}{!isAnswered(n) ? ' · empty' : ''}
+                </button>
+              ))}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmOpen(false)} disabled={submitting}>Keep working</Button>
+            <Button onClick={submitTest} loading={submitting}><Send />Submit test</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* guided: flashcards stay available during the test */}
       <Dialog open={deckOpen} onOpenChange={setDeckOpen}>

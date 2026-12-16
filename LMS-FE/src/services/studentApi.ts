@@ -1,5 +1,5 @@
 import { http } from './http'
-import type { AnswerInput, CertificateBatch, VoiceResult, AnswerResponse, FlashcardDeck, JoinResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
+import type { AnswerInput, CertificateBatch, VoiceResult, AnswerResponse, FinalResult, FlashcardDeck, JoinResponse, SaveAnswerInput, SaveAnswerResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
 
 export const studentApi = {
   join: (roll_number: string, name: string) =>
@@ -20,6 +20,14 @@ export const studentApi = {
 
   answer: (session_id: string, input: AnswerInput) =>
     http.post<AnswerResponse>(`/student/viva/answer/${session_id}`, input).then((r) => r.data),
+
+  /** Save (or clear) one question's answer and/or its mark-for-review flag. */
+  saveAnswer: (session_id: string, input: SaveAnswerInput) =>
+    http.post<SaveAnswerResponse>(`/student/viva/save/${session_id}`, input).then((r) => r.data),
+
+  /** Submit the whole test; unanswered questions score 0. */
+  finishTest: (session_id: string) =>
+    http.post<FinalResult>(`/student/viva/finish/${session_id}`, {}).then((r) => r.data),
 
   flashcards: (event_id: string, student_id: string) =>
     http.get<FlashcardDeck>(`/student/viva/flashcards/${encodeURIComponent(event_id)}`, { params: { student_id, t: Date.now() } }).then((r) => r.data),

@@ -14,10 +14,12 @@ interface Line { x1: number; y1: number; x2: number; y2: number }
 /** Match the following: join each left item to its partner on the right with a line.
  *  Click/tap one item then its partner, or drag from an item's dot to the other side.
  *  `picks[i]` = right index joined to left[i]. */
-export function MatchBoard({ left, right, locked, submitting, onSubmit }: {
+export function MatchBoard({ left, right, locked, submitting, onSubmit, initial, onChange, submitLabel = 'Submit answer' }: {
   left: string[]; right: string[]; locked: boolean; submitting: boolean; onSubmit: (picks: (number | null)[]) => void
+  initial?: (number | null)[] | null; onChange?: (picks: (number | null)[]) => void; submitLabel?: string
 }) {
-  const [picks, setPicks] = useState<(number | null)[]>(() => left.map(() => null))
+  const blank = () => left.map((_, i) => initial?.[i] ?? null)
+  const [picks, setPicks] = useState<(number | null)[]>(blank)
   const [selected, setSelected] = useState<End | null>(null)
   const [drag, setDrag] = useState<(End & { x: number; y: number }) | null>(null)
   const [announce, setAnnounce] = useState('')
@@ -27,7 +29,14 @@ export function MatchBoard({ left, right, locked, submitting, onSubmit }: {
   const press = useRef<{ end: End; x: number; y: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
 
-  useEffect(() => { setPicks(left.map(() => null)); setSelected(null) }, [left, right])
+  useEffect(() => { setPicks(blank()); setSelected(null) }, [left, right]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Report changes (not the first render, which is just the saved answer)
+  const reported = useRef(picks)
+  useEffect(() => {
+    if (reported.current === picks) return
+    reported.current = picks
+    onChange?.(picks)
+  }, [picks, onChange])
 
   // Lines are drawn from measured positions — re-measure when the board resizes
   useLayoutEffect(() => {
@@ -189,7 +198,7 @@ export function MatchBoard({ left, right, locked, submitting, onSubmit }: {
       <div className="flex justify-end">
         <Button size="lg" className="w-full sm:w-auto" disabled={!allJoined || locked} loading={submitting}
           onClick={() => onSubmit(picks)} data-tour="submit-answer">
-          {submitting ? 'Saving…' : allJoined ? 'Submit answer' : `Join ${left.length - joined} more`}
+          {submitting ? 'Saving…' : allJoined ? submitLabel : `Join ${left.length - joined} more`}
         </Button>
       </div>
       <div className="sr-only" aria-live="polite">{announce}</div>

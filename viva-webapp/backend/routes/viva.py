@@ -386,6 +386,11 @@ async def start_viva(req: StartRequest):
         "score_so_far":         0,
         "completed":            False,
         "last_question":        first_q,
+        # free navigation (Previous / Next / Mark for review): answers kept per question
+        # number ("1", "2", …) until the test is submitted
+        "answers":              {},
+        "marked":               [],
+        "reviews":              {},     # guided: the marked answer of each question answered
     }
     _save_session(session_id)
 
@@ -401,6 +406,8 @@ async def start_viva(req: StartRequest):
         "total_marks":         total_marks,
         "mode":                mode,
         "current_node":        f"Question 1 of {total_q}",
+        # the whole paper (no answers), so the student can move between questions freely
+        "questions":           [question_gen.public_view(q, right_orders.get(i)) for i, q in enumerate(mcq_questions)],
     }
 
 # ──────────────────────────────────────────────────────────────
@@ -474,6 +481,117 @@ async def submit_answer(session_id: str, req: AnswerRequest):
         "current_node":        f"Question {next_q_num} of {state['total_questions']}",
         **({"review": review} if guided else {}),
     }
+
+
+# ──────────────────────────────────────────────────────────────
+# FREE NAVIGATION  (Previous / Next / Mark for review, then Submit test)
+#   unguided: answers are saved as they are and can be changed until the test is submitted
+#   guided:   an answer is marked as soon as it is given (and then locked); questions can
+#             still be skipped, marked for review and come back to in any order
+# ──────────────────────────────────────────────────────────────
+
+class SaveRequest(BaseModel):
+    question_number: int                   # 1-based
+    answer_text: Optional[str] = None      # MCQ letter or fill-in-the-blank text; "" clears the answer
+    match: Optional[list] = None           # match: right-column index chosen for each left item
+    marked: Optional[bool] = None          # mark / unmark for review
+
+
+def _has_answer(a: Optional[dict]) -> bool:
+    if not a:
+        return False
+    if (a.get("answer_text") or "").strip():
+        return True
+    return any(isinstance(x, int) for x in (a.get("match") or []))
+
+
+def _nav_state(state: dict) -> dict:
+    answers = state.get("answers", {})
+    return {
+        "answered": sorted(int(k) for k, a in answers.items() if _has_answer(a)),
+        "marked":   sorted(state.get("marked", [])),
+    }
+
+
+def _open_session(session_id: str) -> dict:
+    state = _get_session(session_id)
+    if not state:
+        raise HTTPException(404, "Session not found or expired")
+    if state["completed"]:
+        raise HTTPException(400, "This test has already been submitted.")
+    if not state.get("mcq_questions"):
+        raise HTTPException(400, "This session is not a multiple-choice test.")
+    state.setdefault("answers", {})
+    state.setdefault("marked", [])
+    state.setdefault("reviews", {})
+    return state
+
+
+def _mark_one(state: dict, n: int, a: Optional[dict]) -> dict:
+    q = state["mcq_questions"][n - 1]
+    order = state.get("right_orders", {}).get(n - 1)
+    a = a or {}
+    entry = question_gen.mark(q, text=a.get("answer_text"), match=a.get("match"), right_order=order,
+                              mpq=state.get("marks_per_question", 1), letters=_LETTERS,
+                              parse_selection=_parse_selection)
+    marks = entry["marks_awarded"]
+    return {"question_number": n, "node": f"Question {n}", "level": "medium", "is_followup": False,
+            **entry, "knowledge": marks, "understanding": marks, "application": marks}
+
+
+@router.post("/save/{session_id}")
+async def save_answer(session_id: str, req: SaveRequest):
+    state = _open_session(session_id)
+    n = req.question_number
+    if not 1 <= n <= state["total_questions"]:
+        raise HTTPException(400, "No such question.")
+    key = str(n)
+    guided = state.get("mode") == "guided"
+    review = None
+
+    if req.answer_text is not None or req.match is not None:
+        a = {"answer_text": req.answer_text, "match": req.match}
+        if guided:
+            if key in state["reviews"]:
+                raise HTTPException(409, "You've already answered this question.")
+            if _has_answer(a):
+                state["answers"][key] = a
+                review = _mark_one(state, n, a)
+                state["reviews"][key] = review
+        elif _has_answer(a):
+            state["answers"][key] = a
+        else:
+            state["answers"].pop(key, None)            # answer cleared
+
+    if req.marked is not None:
+        marked = set(state["marked"])
+        marked.add(n) if req.marked else marked.discard(n)
+        state["marked"] = sorted(marked)
+
+    nav = _nav_state(state)
+    orch.update_progress(session_id, len(nav["answered"]),
+                         round(sum(r["marks_awarded"] for r in state["reviews"].values()), 2) if guided else 0)
+    _save_session(session_id)
+    return {"ok": True, **nav, **({"review": review} if review else {})}
+
+
+@router.post("/finish/{session_id}")
+async def finish_test(session_id: str):
+    """Submit the test: every question is marked (unanswered ones score 0) and the result saved."""
+    state = _open_session(session_id)
+    guided = state.get("mode") == "guided"
+    log = []
+    for n in range(1, state["total_questions"] + 1):
+        key = str(n)
+        entry = state["reviews"].get(key) if guided else None
+        log.append(entry or _mark_one(state, n, state["answers"].get(key)))
+    state["question_log"] = log
+    state["exchange_scores"] = [{k: e[k] for k in ("knowledge", "understanding", "application")} for e in log]
+    state["exchange_count"] = len(_nav_state(state)["answered"])
+    state["correct_count"] = sum(1 for e in log if e.get("is_correct"))
+    state["score_so_far"] = round(sum(e["marks_awarded"] for e in log), 2)
+    state["question_number"] = state["total_questions"]
+    return await _finalise_mcq(session_id, state)
 
 
 # ──────────────────────────────────────────────────────────────

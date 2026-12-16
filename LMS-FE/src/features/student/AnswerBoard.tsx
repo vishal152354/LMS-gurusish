@@ -20,6 +20,9 @@ interface Props {
   submitting: boolean
   keyboardEnabled: boolean   // false while a dialog is open
   onSubmit: (index: number) => void
+  initial?: number | null    // an answer saved earlier (coming back to this question)
+  onChange?: (index: number | null) => void
+  submitLabel?: string
 }
 
 // Prefer the pointer position; fall back to overlap so fast flicks still land.
@@ -38,8 +41,8 @@ const magnet: Modifier = ({ transform, draggingNodeRect, over }) => {
   return { ...transform, x: transform.x + (tx - cx) * 0.35, y: transform.y + (ty - cy) * 0.35 }
 }
 
-export function AnswerBoard({ options, locked, reveal, submitting, keyboardEnabled, onSubmit }: Props) {
-  const [chosen, setChosen] = useState<number | null>(null)
+export function AnswerBoard({ options, locked, reveal, submitting, keyboardEnabled, onSubmit, initial = null, onChange, submitLabel = 'Submit answer' }: Props) {
+  const [chosen, setChosen] = useState<number | null>(initial)
   const [dragging, setDragging] = useState<number | null>(null)
   const [overSlot, setOverSlot] = useState(false)
   // Read by DragOverlay at the moment of drop, so it must outlive onDragEnd —
@@ -52,11 +55,12 @@ export function AnswerBoard({ options, locked, reveal, submitting, keyboardEnabl
   const lastDragEnd = useRef(0)
 
   // New question → reset
-  useEffect(() => { setChosen(null); setAnnounce('') }, [options])
+  useEffect(() => { setChosen(initial); setAnnounce('') }, [options]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const place = (i: number) => {
     if (locked) return
     setChosen(i)
+    onChange?.(i)
     setJustPlaced((n) => n + 1)
     setAnnounce(`Option ${LETTERS[i]} placed in the answer box. Press Submit answer to confirm.`)
     navigator.vibrate?.(10)
@@ -64,6 +68,7 @@ export function AnswerBoard({ options, locked, reveal, submitting, keyboardEnabl
   const clear = () => {
     if (locked || chosen === null) return
     setChosen(null)
+    onChange?.(null)
     setAnnounce('Answer box cleared.')
   }
 
@@ -140,7 +145,7 @@ export function AnswerBoard({ options, locked, reveal, submitting, keyboardEnabl
           <div className="mt-1 flex justify-end">
             <Button size="lg" className="w-full sm:w-auto" disabled={chosen === null || locked} loading={submitting}
               onClick={() => chosen !== null && onSubmit(chosen)} data-tour="submit-answer">
-              {submitting ? 'Saving…' : 'Submit answer'}
+              {submitting ? 'Saving…' : submitLabel}
             </Button>
           </div>
         )}

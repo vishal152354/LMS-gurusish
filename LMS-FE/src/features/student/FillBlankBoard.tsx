@@ -4,17 +4,18 @@ import { Button } from '@/components/ui/button'
 const BLANK = '____'
 
 /** Fill in the blank: the gap is typed into, right inside the sentence. */
-export function FillBlankBoard({ question, locked, submitting, onSubmit }: {
+export function FillBlankBoard({ question, locked, submitting, onSubmit, initial = '', onChange, submitLabel = 'Submit answer' }: {
   question: string; locked: boolean; submitting: boolean; onSubmit: (text: string) => void
+  initial?: string; onChange?: (text: string) => void; submitLabel?: string
 }) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initial)
   const input = useRef<HTMLInputElement>(null)
   const [before, after] = (() => {
     const i = question.indexOf(BLANK)
     return i < 0 ? [question + ' ', ''] : [question.slice(0, i), question.slice(i + BLANK.length)]
   })()
 
-  useEffect(() => { setValue(''); const t = window.setTimeout(() => input.current?.focus(), 250); return () => window.clearTimeout(t) }, [question])
+  useEffect(() => { setValue(initial); const t = window.setTimeout(() => input.current?.focus(), 250); return () => window.clearTimeout(t) }, [question]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = () => { if (value.trim() && !locked) onSubmit(value.trim()) }
   const width = Math.min(26, Math.max(8, value.length + 2))
@@ -26,7 +27,7 @@ export function FillBlankBoard({ question, locked, submitting, onSubmit }: {
         <input
           ref={input}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => { setValue(e.target.value); onChange?.(e.target.value) }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit() } }}
           disabled={locked}
           aria-label="Your answer for the blank"
@@ -38,10 +39,10 @@ export function FillBlankBoard({ question, locked, submitting, onSubmit }: {
         />
         <span>{after}</span>
       </div>
-      <p className="text-xs text-subtle-foreground">Type the missing word or words, then press Enter or Submit answer.</p>
+      <p className="text-xs text-subtle-foreground">Type the missing word or words, then press Enter or {submitLabel}.</p>
       <div className="flex justify-end">
         <Button size="lg" className="w-full sm:w-auto" disabled={!value.trim() || locked} loading={submitting} onClick={submit} data-tour="submit-answer">
-          {submitting ? 'Saving…' : 'Submit answer'}
+          {submitting ? 'Saving…' : submitLabel}
         </Button>
       </div>
     </div>
