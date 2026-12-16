@@ -126,6 +126,9 @@ def _get_pool():
         _pool = ConnectionPool(
             DATABASE_URL, min_size=1, max_size=int(os.getenv("DB_POOL_SIZE", "20")), timeout=15,
             kwargs={"autocommit": True, "options": "-c timezone=UTC"}, configure=_configure, open=True,
+            # Test each connection before handing it out, so a database restart (e.g. an
+            # automatic security update) doesn't fail the next requests on dead connections.
+            check=ConnectionPool.check_connection,
         )
     return _pool
 
