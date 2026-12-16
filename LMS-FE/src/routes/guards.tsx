@@ -7,16 +7,18 @@ export function RequireStudent() {
   return student ? <Outlet /> : <Navigate to="/" replace state={{ from: loc.pathname }} />
 }
 
+/** Set when an admin signs out, so the sign-in page opens on their own tab (school, group or super). */
+
 export function RequireAdmin() {
   const admin = useAppSelector((s) => s.auth.admin)
   const loc = useLocation()
-  return admin ? <Outlet /> : <Navigate to="/?role=admin" replace state={{ from: loc.pathname }} />
+  return admin ? <Outlet /> : <Navigate to="/" replace state={{ from: loc.pathname }} />
 }
 
 export function RequireProfessor() {
   const professor = useAppSelector((s) => s.auth.professor)
   const loc = useLocation()
-  return professor ? <Outlet /> : <Navigate to="/?role=teacher" replace state={{ from: loc.pathname }} />
+  return professor ? <Outlet /> : <Navigate to="/" replace state={{ from: loc.pathname }} />
 }
 
 /** /professor/... links from before the rename go to the same page under /teacher. */

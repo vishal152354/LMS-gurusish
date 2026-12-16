@@ -22,6 +22,7 @@ const ResultsPage = lazy(() => import('@/features/professor/ResultsPage'))
 const LivePage = lazy(() => import('@/features/professor/LivePage'))
 const AdminLayout = lazy(() => import('@/features/admin/AdminLayout'))
 const SchoolsPage = lazy(() => import('@/features/admin/SchoolsPage'))
+const GroupsPage = lazy(() => import('@/features/admin/GroupsPage'))
 const AdminsPage = lazy(() => import('@/features/admin/AdminsPage'))
 const AdminHome = lazy(() => import('@/features/admin/AdminHome'))
 const TeachersPage = lazy(() => import('@/features/admin/TeachersPage'))
@@ -29,11 +30,14 @@ const StudentsPage = lazy(() => import('@/features/admin/StudentsPage'))
 const AdminContentPage = lazy(() => import('@/features/admin/ContentPage'))
 const ResultsListPage = lazy(() => import('@/features/admin/ResultsListPage'))
 const TestResultsPage = lazy(() => import('@/features/admin/TestResultsPage'))
+const MusicRecorderPage = lazy(() => import('@/features/recorder/MusicRecorderPage'))
 
 const s = (el: ReactNode) => <Suspense fallback={<FullPageSpinner />}>{el}</Suspense>
 
 export const router = createBrowserRouter([
   { path: '/', element: <LoginPage />, errorElement: <RouteError /> },
+  // Standalone song assessment — no sign-in
+  { path: '/recorder', element: s(<MusicRecorderPage />), errorElement: <RouteError /> },
   {
     element: <RequireStudent />,
     errorElement: <RouteError />,
@@ -83,6 +87,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: s(<AdminHome />) },
           { path: 'schools', element: s(<SchoolsPage />) },
+          { path: 'groups', element: s(<GroupsPage />) },
           { path: 'admins', element: s(<AdminsPage />) },
           { path: 'content', element: s(<AdminContentPage />) },
           { path: 'teachers', element: s(<TeachersPage />) },

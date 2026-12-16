@@ -41,7 +41,7 @@ export default function ProfessorLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const logout = () => { dispatch(professorLoggedOut()); navigate('/?role=teacher') }
+  const logout = () => { dispatch(professorLoggedOut()); navigate('/') }
   const idle = useIdleLogout(true, logout)
 
   return (
