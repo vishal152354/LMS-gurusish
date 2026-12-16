@@ -16,3 +16,5 @@ python-dotenv
 
 psycopg[binary]>=3.2
 psycopg-pool>=3.2
+opencv-python-headless>=4.8,<5   # 5.x dropped the Haar CascadeClassifier
+numpy

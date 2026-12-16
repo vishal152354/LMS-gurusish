@@ -1,0 +1,351 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
+import { toast } from 'sonner'
+import { ArrowLeft, CameraOff, CheckCircle2, Download, Mic, RotateCcw, Square, TriangleAlert } from 'lucide-react'
+import { Brand } from '@/components/Brand'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+import { apiError } from '@/services/http'
+import { recorderApi, type FaceCheck, type SavedRecording } from '@/services/recorderApi'
+import { toWav } from './wav'
+
+const CHECK_EVERY_MS = 600
+const CHECK_WIDTH = 640
+const MAX_SECONDS = 10 * 60
+
+type Phase = 'live' | 'recording' | 'saving' | 'done'
+interface Singer { name: string; roll: string; song: string }
+interface Result { saved: SavedRecording; audioUrl: string; faceUrl: string }
+
+/** Turn the backend's shouted warnings into a calmer sentence. */
+function friendly(status: string) {
+  const s = status.replace(/^WARNING:\s*/, '').toLowerCase()
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(' - ', ' — ')
+}
+
+function clock(seconds: number) {
+  const s = Math.floor(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+function grab(video: HTMLVideoElement, width: number, quality: number): Promise<Blob | null> {
+  const w = Math.min(width, video.videoWidth)
+  const h = Math.round((video.videoHeight * w) / video.videoWidth)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  canvas.getContext('2d')?.drawImage(video, 0, 0, w, h)
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+}
+
+export default function MusicRecorderPage() {
+  const initial = (useLocation().state as Partial<Singer> | null) ?? {}
+  const [singer, setSinger] = useState<Singer>({ name: initial.name ?? '', roll: initial.roll ?? '', song: initial.song ?? '' })
+  const [phase, setPhase] = useState<Phase>('live')
+  const [camError, setCamError] = useState('')
+  const [check, setCheck] = useState<FaceCheck | null>(null)
+  const [elapsed, setElapsed] = useState(0)
+  const [okShare, setOkShare] = useState<{ ok: number; all: number }>({ ok: 0, all: 0 })
+  const [result, setResult] = useState<Result | null>(null)
+
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const startedRef = useRef(0)
+  const countsRef = useRef({ ok: 0, all: 0 })
+  const phaseRef = useRef<Phase>('live')
+  phaseRef.current = phase
+
+  // Camera and microphone, asked for together like the offline app opened both.
+  const openDevices = useCallback(async () => {
+    setCamError('')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        // Music, not speech: keep the voice as sung.
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      })
+      streamRef.current = stream
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        await videoRef.current.play().catch(() => undefined)
+      }
+    } catch (e) {
+      const name = (e as DOMException)?.name
+      setCamError(name === 'NotAllowedError'
+        ? 'Camera and microphone access was blocked. Allow both in your browser’s address bar, then try again.'
+        : name === 'NotFoundError' ? 'No camera or microphone was found on this device.'
+          : 'Could not open the camera and microphone.')
+    }
+  }, [])
+
+  useEffect(() => {
+    void openDevices()
+    return () => {
+      if (recorderRef.current?.state === 'recording') {
+        recorderRef.current.onstop = null   // leaving the page: don't save
+        recorderRef.current.stop()
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+    }
+  }, [openDevices])
+
+  // Face check loop: one small frame at a time, never more than one in flight.
+  useEffect(() => {
+    if (phase === 'saving' || phase === 'done') return
+    let stopped = false
+    let timer = 0
+    const ctrl = new AbortController()
+    const tick = async () => {
+      const video = videoRef.current
+      if (video && video.readyState >= 2 && video.videoWidth) {
+        try {
+          const frame = await grab(video, CHECK_WIDTH, 0.7)
+          if (frame && !stopped) {
+            const res = await recorderApi.check(frame, ctrl.signal)
+            if (stopped) return
+            setCheck(res)
+            if (phaseRef.current === 'recording') {
+              countsRef.current.all += 1
+              if (res.ok) countsRef.current.ok += 1
+              setOkShare({ ...countsRef.current })
+            }
+          }
+        } catch {
+          /* a dropped check is fine; the next one follows */
+        }
+      }
+      if (!stopped) timer = window.setTimeout(tick, CHECK_EVERY_MS)
+    }
+    void tick()
+    return () => { stopped = true; ctrl.abort(); window.clearTimeout(timer) }
+  }, [phase])
+
+  // Recording clock, with the 10-minute limit.
+  useEffect(() => {
+    if (phase !== 'recording') return
+    const id = window.setInterval(() => {
+      const s = (performance.now() - startedRef.current) / 1000
+      setElapsed(s)
+      if (s >= MAX_SECONDS) {
+        toast.info('Recordings stop at 10 minutes.')
+        stop()
+      }
+    }, 250)
+    return () => window.clearInterval(id)
+  }, [phase])
+
+  function start() {
+    const stream = streamRef.current
+    if (!stream) return
+    if (singer.name.trim().length < 2) {
+      toast.error('Enter the singer’s name first')
+      return
+    }
+    const audioOnly = new MediaStream(stream.getAudioTracks())
+    const rec = new MediaRecorder(audioOnly)
+    chunksRef.current = []
+    rec.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data) }
+    rec.onstop = () => void finish(rec.mimeType)
+    recorderRef.current = rec
+    countsRef.current = { ok: 0, all: 0 }
+    setOkShare({ ok: 0, all: 0 })
+    setElapsed(0)
+    startedRef.current = performance.now()
+    rec.start(1000)
+    setPhase('recording')
+  }
+
+  function stop() {
+    if (recorderRef.current?.state === 'recording') {
+      setElapsed((performance.now() - startedRef.current) / 1000)
+      recorderRef.current.stop()
+    }
+  }
+
+  async function finish(mimeType: string) {
+    setPhase('saving')
+    const durationS = (performance.now() - startedRef.current) / 1000
+    try {
+      const video = videoRef.current
+      const face = video ? await grab(video, 1280, 0.92) : null
+      if (!face) throw new Error('Could not take the face snapshot')
+      const audio = await toWav(new Blob(chunksRef.current, { type: mimeType }))
+      const saved = await recorderApi.save({
+        name: singer.name.trim(), roll: singer.roll.trim(), song: singer.song.trim(), durationS,
+        faceChecks: countsRef.current.all, faceOkChecks: countsRef.current.ok, audio, face,
+      })
+      setResult({ saved, audioUrl: URL.createObjectURL(audio), faceUrl: URL.createObjectURL(face) })
+      setPhase('done')
+      toast.success('Recording saved')
+    } catch (e) {
+      toast.error('Could not save the recording', { description: apiError(e) })
+      setPhase('live')
+    }
+  }
+
+  function again() {
+    if (result) {
+      URL.revokeObjectURL(result.audioUrl)
+      URL.revokeObjectURL(result.faceUrl)
+    }
+    setResult(null)
+    setCheck(null)
+    setElapsed(0)
+    setPhase('live')
+  }
+
+  const ready = !!streamRef.current && !camError
+  const recording = phase === 'recording'
+  const okPercent = okShare.all ? Math.round((100 * okShare.ok) / okShare.all) : null
+  const fileBase = `${(singer.roll || singer.name).trim().replace(/[^A-Za-z0-9]+/g, '_') || 'recording'}`
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="brand-bar shadow-[0_6px_20px_rgb(90_79_192/0.25)]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 lg:px-8">
+          <Brand subtitle="Music recorder" />
+          <Button asChild variant="ghost" size="sm" className="text-white/90 hover:bg-white/15 hover:text-white">
+            <Link to="/?role=recorder"><ArrowLeft />Back</Link>
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-8 lg:grid-cols-[1.6fr_1fr] lg:px-8">
+        <section className="flex flex-col gap-3">
+          {phase === 'done' && result ? (
+            <Card>
+              <CardContent className="flex flex-col gap-5 p-6">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-success" />
+                  <div>
+                    <h1 className="font-display text-xl font-bold">Recording saved</h1>
+                    <p className="text-sm text-muted-foreground">
+                      {result.saved.name}{result.saved.roll && ` · ${result.saved.roll}`}{result.saved.song && ` · “${result.saved.song}”`} · {clock(result.saved.duration_s)}
+                    </p>
+                  </div>
+                </div>
+                <audio controls src={result.audioUrl} className="w-full" />
+                <img src={result.faceUrl} alt="Face snapshot taken when the recording stopped" className="w-full rounded-xl border border-border" />
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild variant="outline"><a href={result.audioUrl} download={`${fileBase}_audio.wav`}><Download />Audio (WAV)</a></Button>
+                  <Button asChild variant="outline"><a href={result.faceUrl} download={`${fileBase}_face.jpg`}><Download />Face snapshot</a></Button>
+                  <Button onClick={again} className="ml-auto"><RotateCcw />Record again</Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <div className="relative overflow-hidden rounded-2xl bg-black shadow-[0_20px_50px_rgb(108_93_211/0.15)]">
+                <video ref={videoRef} muted playsInline className="aspect-video w-full -scale-x-100 object-cover" />
+                {check?.faces.map((f, i) => (
+                  <div key={i}
+                    className={cn('pointer-events-none absolute rounded-md border-2', f.ok ? 'border-success' : 'border-warning')}
+                    style={{
+                      // the preview is mirrored, so mirror the box too
+                      left: `${(100 * (check.width - f.x - f.w)) / check.width}%`,
+                      top: `${(100 * f.y) / check.height}%`,
+                      width: `${(100 * f.w) / check.width}%`,
+                      height: `${(100 * f.h) / check.height}%`,
+                    }} />
+                ))}
+                {check && (
+                  <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">
+                    Faces: {check.faces.length}
+                  </span>
+                )}
+                {recording && (
+                  <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-destructive px-3 py-1 text-xs font-bold text-white">
+                    <span className="size-2 animate-pulse rounded-full bg-white" />REC {clock(elapsed)}
+                  </span>
+                )}
+                {camError && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white">
+                    <CameraOff className="size-8" />
+                    <p className="max-w-sm text-sm">{camError}</p>
+                    <Button variant="accent" size="sm" onClick={() => void openDevices()}>Try again</Button>
+                  </div>
+                )}
+                {phase === 'saving' && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold text-white">Saving the recording…</div>
+                )}
+              </div>
+              <div role="status" aria-live="polite"
+                className={cn('flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold',
+                  !check ? 'bg-muted text-muted-foreground'
+                    : check.ok ? 'bg-success-soft text-success-text' : 'bg-warning-soft text-warning-text')}>
+                {check?.ok ? <CheckCircle2 className="size-4 shrink-0" /> : <TriangleAlert className="size-4 shrink-0" />}
+                {!check ? (camError ? 'Camera is off' : 'Checking your face…') : friendly(check.status)}
+              </div>
+            </>
+          )}
+        </section>
+
+        <aside className="flex flex-col gap-4">
+          <Card>
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div>
+                <h2 className="font-display text-lg font-bold">Song assessment</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Sing with your whole face in view — one person, both eyes visible, centred in the frame. Your voice is recorded; the camera only checks your face and takes one snapshot at the end.
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="rec-name">Singer’s name</Label>
+                <Input id="rec-name" value={singer.name} maxLength={80} disabled={phase !== 'live'}
+                  onChange={(e) => setSinger((s) => ({ ...s, name: e.target.value }))} placeholder="Full name" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="rec-roll">Roll number <span className="font-normal text-subtle-foreground">(optional)</span></Label>
+                  <Input id="rec-roll" value={singer.roll} maxLength={32} disabled={phase !== 'live'}
+                    onChange={(e) => setSinger((s) => ({ ...s, roll: e.target.value }))} />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="rec-song">Song <span className="font-normal text-subtle-foreground">(optional)</span></Label>
+                  <Input id="rec-song" value={singer.song} maxLength={120} disabled={phase !== 'live'}
+                    onChange={(e) => setSinger((s) => ({ ...s, song: e.target.value }))} />
+                </div>
+              </div>
+              {phase === 'live' && (
+                <Button size="lg" onClick={start} disabled={!ready}><Mic />Start recording</Button>
+              )}
+              {recording && (
+                <Button size="lg" variant="destructive" onClick={stop}><Square />Stop recording · {clock(elapsed)}</Button>
+              )}
+              {phase === 'saving' && <Button size="lg" loading disabled>Saving…</Button>}
+              {phase === 'done' && <Button size="lg" variant="outline" onClick={again}><RotateCcw />Record again</Button>}
+            </CardContent>
+          </Card>
+
+          {(recording || phase === 'done') && (
+            <Card>
+              <CardContent className="p-6">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Face in view</p>
+                {phase === 'done' && result ? (
+                  <>
+                    <p className="mt-1 font-display text-3xl font-bold">{result.saved.face_ok_percent ?? '—'}{result.saved.face_ok_percent != null && '%'}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">of checks during the song showed one full face.</p>
+                    <p className={cn('mt-3 text-sm font-semibold', result.saved.snapshot_ok ? 'text-success-text' : 'text-warning-text')}>
+                      Snapshot: {friendly(result.saved.snapshot_status)}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1 font-display text-3xl font-bold">{okPercent ?? '—'}{okPercent != null && '%'}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">of checks so far showed one full face.</p>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
+          <p className="text-center text-xs text-subtle-foreground">Up to 10 minutes per recording. Saved as a WAV file with a face snapshot.</p>
+        </aside>
+      </main>
+    </div>
+  )
+}
