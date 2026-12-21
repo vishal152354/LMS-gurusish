@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Award, BookOpen, CheckCircle2, Headphones, Mic, Clock, FileText, GraduationCap, Maximize, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, Dumbbell, ExternalLink, Headphones, Mic, Clock, FileText, GraduationCap, Maximize, Music, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -68,6 +68,8 @@ export default function TestsPage() {
           </CardContent>
         </Card>
       )}
+
+      <MusicGymCard />
 
       {!tests && !error && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-44 rounded-xl" />)}</div>
@@ -199,6 +201,34 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
               {test.mode === 'voice' ? <><Mic />Start voice assessment</> : test.ready ? 'Start test' : 'Being prepared…'}
             </Button>
           )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Open practice on the Gurusish Music Platform for every student — not tied to a test, not marked. */
+function MusicGymCard() {
+  const open = (path: string) => `${env.musicPlatformUrl}${path}`
+  return (
+    <Card className="mt-8 border-accent/30 bg-accent-soft/40">
+      <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent"><Dumbbell className="size-5" /></span>
+          <div>
+            <h2 className="font-display text-lg font-semibold">Music Gym</h2>
+            <p className="text-sm text-muted-foreground">
+              Practise any time on the Gurusish Music Platform — sing with Voice Practice or follow a lesson in Lesson Studio. Practice isn’t marked.
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button asChild variant="accent" size="sm">
+            <a href={open('/practice')} target="_blank" rel="noopener"><Mic />Voice Practice<ExternalLink className="opacity-70" /></a>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <a href={open('/studio')} target="_blank" rel="noopener"><Music />Lesson Studio<ExternalLink className="opacity-70" /></a>
+          </Button>
         </div>
       </CardContent>
     </Card>
