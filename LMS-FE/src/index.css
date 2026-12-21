@@ -94,6 +94,10 @@
   .tabular { font-variant-numeric: tabular-nums; }
 
   /* Purple header band; content inside switches to white text */
+  .logo-on-dark { display: none; }
+  .brand-bar .logo-on-dark { display: block; }
+  .brand-bar .logo-on-light { display: none; }
+
   .brand-bar {
     background: linear-gradient(90deg, #5a4fc0 0%, #7366d6 55%, #a77fd9 82%, #ee7f86 100%);
     --color-foreground: #ffffff;

@@ -1,11 +1,12 @@
 import { cn } from '@/lib/utils'
 
-// Gurusish sun mark + wordmark. Swap public/gurusish-logo.svg for the official artwork.
+// Official Gurusish logo. The white-wordmark version shows on the coloured header bars, the blue one elsewhere.
 export function Brand({ className, subtitle }: { className?: string; subtitle?: string }) {
+  const src = (name: string) => `${import.meta.env.BASE_URL}${name}`
   return (
     <div className={cn('flex items-center gap-3', className)}>
-      <img src={`${import.meta.env.BASE_URL}gurusish-logo.svg`} alt="" className="size-9 shrink-0 drop-shadow-sm" />
-      <div className="text-lg font-bold uppercase tracking-[0.08em]">Gurusish</div>
+      <img src={src('gurusish-logo-light.png')} alt="Gurusish" className="logo-on-light h-11 w-auto shrink-0" />
+      <img src={src('gurusish-logo-dark.png')} alt="Gurusish" className="logo-on-dark h-11 w-auto shrink-0" />
       <div className="h-8 w-px bg-current opacity-30" aria-hidden="true" />
       <div className="leading-tight">
         <div className="text-sm font-semibold">Pariksha</div>
