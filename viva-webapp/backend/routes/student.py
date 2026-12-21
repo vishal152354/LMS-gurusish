@@ -43,6 +43,11 @@ def _now() -> str:
 # JOIN
 # ──────────────────────────────────────────────────────────────
 
+def _name_key(name: str) -> str:
+    """A name compared without capitals, punctuation or extra spaces."""
+    return " ".join(re.sub(r"[^\w\s]", " ", (name or "").casefold()).split())
+
+
 class JoinRequest(BaseModel):
     roll_number: str
     name: str
@@ -70,6 +75,21 @@ async def student_join(req: JoinRequest):
            WHERE es.roll_number=? AND p.school_id IS NOT NULL ORDER BY es.added_at DESC LIMIT 1""", (roll,)).fetchone()
     school_id = sch["school_id"] if sch else None
 
+    # The name is the student's password: it must match the name on record, or a name a
+    # teacher's roster gives for this roll number (capitals, spaces and punctuation ignored).
+    # A first sign-in with no roster name sets the name.
+    roster_names = [r["name"] for r in conn.execute(
+        "SELECT DISTINCT name FROM event_students WHERE roll_number=? AND name IS NOT NULL AND TRIM(name) <> ''", (roll,)).fetchall()]
+    known = ([row["name"]] if row is not None else []) + roster_names
+    if known and _name_key(name) not in {_name_key(n) for n in known}:
+        conn.close()
+        raise HTTPException(401, "That roll number and name don't match our records. Type your full name as your teacher has it.")
+    match = next((n for n in roster_names if _name_key(n) == _name_key(name)), None)
+    if row is not None:
+        name = row["name"] if _name_key(row["name"]) == _name_key(name) else (match or row["name"])
+    elif match:
+        name = match
+
     if row is None:
         # new student
         conn.execute(
@@ -80,7 +100,8 @@ async def student_join(req: JoinRequest):
         conn.close()
         return {"student_id": student_id, "name": name, "is_returning": False, "uploads": []}
 
-    # returning student — update name/roster in case it changed, then fetch uploads
+    # returning student — keep the name on record (or the roster's spelling when it matched
+    # that instead, which repairs a name saved wrongly), refresh roster/school, fetch uploads
     conn.execute("UPDATE students SET name=?, roster_uploaded=?, school_id=COALESCE(school_id, ?) WHERE id=?",
                  (name, roster_uploaded, school_id, student_id))
     conn.commit()

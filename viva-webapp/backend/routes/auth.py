@@ -63,5 +63,8 @@ async def sign_in(req: SignIn):
     name = re.sub(r"\s+", " ", req.secret).strip()
     if not ROLL_RE.match(ident) or len(name) < 2 or len(name) > 80:
         raise HTTPException(401, INVALID)
-    res = await student.student_join(student.JoinRequest(roll_number=ident, name=name))
+    try:
+        res = await student.student_join(student.JoinRequest(roll_number=ident, name=name))
+    except HTTPException as e:
+        raise HTTPException(401, INVALID) if e.status_code == 401 else e
     return {"kind": "student", "roll": ident.upper(), **res}
