@@ -1,20 +1,21 @@
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Dumbbell, LogOut } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { NotificationBell } from '@/components/NotificationBell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { useNotificationSocket } from '@/hooks/useNotificationSocket'
-import { env } from '@/lib/env'
-import { initials } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store'
 import { studentLoggedOut } from '@/store/authSlice'
+import { useMusicGymUrl } from './musicGym'
 
 export default function StudentLayout() {
   const student = useAppSelector((s) => s.auth.student)!
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const inTest = useLocation().pathname.includes('/test/')
+  const gymUrl = useMusicGymUrl(student.roll)
   useNotificationSocket({ role: 'student', id: student.roll })
 
   return (
@@ -25,7 +26,7 @@ export default function StudentLayout() {
             <Link to="/student" aria-label="My tests"><Brand /></Link>
             <div className="flex items-center gap-2">
               <Button asChild variant="ghost" size="sm">
-                <a href={env.musicPlatformUrl} target="_blank" rel="noopener"><Dumbbell /><span className="hidden sm:inline">Music Gym</span></a>
+                <a href={gymUrl} target="_blank" rel="noopener"><Dumbbell /><span className="hidden sm:inline">Music Gym</span></a>
               </Button>
               <NotificationBell />
               <div className="hidden items-center gap-2.5 sm:flex">
@@ -41,6 +42,19 @@ export default function StudentLayout() {
             </div>
           </div>
         </header>
+      )}
+      {!inTest && (
+        <nav className="border-b border-border bg-card/60 backdrop-blur" aria-label="Student">
+          <div className="mx-auto flex max-w-5xl gap-1 px-4">
+            {[['/student', 'My tests'], ['/student/gym', 'Gym activity']].map(([to, label]) => (
+              <NavLink key={to} to={to} end
+                className={({ isActive }) => cn('-mb-px border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive ? 'border-accent text-accent' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+                {label}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
       )}
       <Outlet />
     </div>

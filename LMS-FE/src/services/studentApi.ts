@@ -1,7 +1,36 @@
 import { http } from './http'
 import type { AnswerInput, CertificateBatch, VoiceResult, AnswerResponse, FinalResult, FlashcardDeck, JoinResponse, SaveAnswerInput, SaveAnswerResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
 
+/** One Music Gym practice session reported by the Gurusish Music Platform. */
+export interface GymActivity {
+  id: string
+  kind: 'voice' | 'studio'
+  at: string
+  title: string
+  raga: string
+  bpm: number | null
+  duration_sec: number
+  score: number | null
+  notes: number | null
+  detail: Record<string, unknown>
+}
+
+export interface GymSummary {
+  sessions: number
+  minutes: number
+  voice_sessions: number
+  studio_sessions: number
+  average_score: number | null
+  last_at: string | null
+}
+
 export const studentApi = {
+  /** The student's Music Gym token: the music platform uses it to report practice here. */
+  gymLink: (roll_number: string) =>
+    http.post<{ token: string }>('/student/gym/link', { roll_number }).then((r) => r.data.token),
+  gymActivity: (roll_number: string) =>
+    http.get<{ activities: GymActivity[]; summary: GymSummary }>('/student/gym/activity', { params: { roll_number, t: Date.now() } }).then((r) => r.data),
+
   join: (roll_number: string, name: string) =>
     http.post<JoinResponse>('/student/join', { roll_number, name }).then((r) => r.data),
 

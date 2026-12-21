@@ -17,6 +17,7 @@ from .routes.orchestrator import router as orchestrator_router
 from .routes.prep         import router as prep_router
 from .routes.admin        import router as admin_router
 from .routes.recorder     import router as recorder_router
+from .routes.gym          import router as gym_router
 from .routes.auth         import router as auth_router
 
 app = FastAPI(title="Pariksha", version="1.0.0")
@@ -84,6 +85,7 @@ app.include_router(admin_router)
 app.include_router(orchestrator_router)
 app.include_router(prep_router)
 app.include_router(recorder_router)
+app.include_router(gym_router)
 app.include_router(auth_router)
 
 @app.post("/system/check-no-shows")

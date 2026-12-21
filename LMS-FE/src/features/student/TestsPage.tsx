@@ -13,6 +13,7 @@ import { apiError } from '@/services/http'
 import { studentApi } from '@/services/studentApi'
 import { useAppSelector } from '@/store'
 import type { StudentTest } from '@/types/api'
+import { useMusicGymUrl } from './musicGym'
 
 export default function TestsPage() {
   const student = useAppSelector((s) => s.auth.student)!
@@ -69,7 +70,7 @@ export default function TestsPage() {
         </Card>
       )}
 
-      <MusicGymCard />
+      <MusicGymCard roll={student.roll} />
 
       {!tests && !error && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-44 rounded-xl" />)}</div>
@@ -208,8 +209,9 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
 }
 
 /** Open practice on the Gurusish Music Platform for every student — not tied to a test, not marked. */
-function MusicGymCard() {
-  const open = (path: string) => `${env.musicPlatformUrl}${path}`
+function MusicGymCard({ roll }: { roll: string }) {
+  const practiceUrl = useMusicGymUrl(roll, '/practice')
+  const studioUrl = useMusicGymUrl(roll, '/studio')
   return (
     <Card className="mt-8 border-accent/30 bg-accent-soft/40">
       <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -218,16 +220,16 @@ function MusicGymCard() {
           <div>
             <h2 className="font-display text-lg font-semibold">Music Gym</h2>
             <p className="text-sm text-muted-foreground">
-              Practise any time on the Gurusish Music Platform — sing with Voice Practice or follow a lesson in Lesson Studio. Practice isn’t marked.
+              Practise any time on the Gurusish Music Platform — sing with Voice Practice or follow a lesson in Lesson Studio. Practice isn’t marked; you can see it under Gym activity.
             </p>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button asChild variant="accent" size="sm">
-            <a href={open('/practice')} target="_blank" rel="noopener"><Mic />Voice Practice<ExternalLink className="opacity-70" /></a>
+            <a href={practiceUrl} target="_blank" rel="noopener"><Mic />Voice Practice<ExternalLink className="opacity-70" /></a>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <a href={open('/studio')} target="_blank" rel="noopener"><Music />Lesson Studio<ExternalLink className="opacity-70" /></a>
+            <a href={studioUrl} target="_blank" rel="noopener"><Music />Lesson Studio<ExternalLink className="opacity-70" /></a>
           </Button>
         </div>
       </CardContent>

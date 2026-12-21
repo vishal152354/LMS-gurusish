@@ -438,6 +438,13 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS voice_links (
         token TEXT PRIMARY KEY, event_id TEXT NOT NULL, roll_number TEXT NOT NULL,
         created_at DATETIME, used_at DATETIME, session_id TEXT)""")
+    # Music Gym: free practice on the music platform, reported back (routes/gym.py)
+    conn.execute("""CREATE TABLE IF NOT EXISTS gym_links (
+        token TEXT PRIMARY KEY, roll_number TEXT NOT NULL, created_at DATETIME)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS gym_activity (
+        id TEXT PRIMARY KEY, roll_number TEXT NOT NULL, music_session_id TEXT NOT NULL, kind TEXT NOT NULL,
+        at DATETIME, title TEXT, raga TEXT, bpm REAL, duration_sec REAL, score REAL, notes INTEGER,
+        detail TEXT, received_at DATETIME, UNIQUE (roll_number, music_session_id))""")
     _add_col(conn, "viva_events",   "voice_config",       "TEXT")   # voice assessment settings (JSON)
     _add_col(conn, "schools",       "certificates_enabled", "BOOLEAN DEFAULT FALSE")
     _add_col(conn, "schools",       "certificate_min_pct",  "REAL DEFAULT 0")
