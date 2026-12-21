@@ -21,6 +21,7 @@ const CertificatesPage = lazy(() => import('@/features/professor/CertificatesPag
 const RosterPage = lazy(() => import('@/features/professor/RosterPage'))
 const ResultsPage = lazy(() => import('@/features/professor/ResultsPage'))
 const LivePage = lazy(() => import('@/features/professor/LivePage'))
+const TeacherGymPage = lazy(() => import('@/features/professor/GymPage'))
 const AdminLayout = lazy(() => import('@/features/admin/AdminLayout'))
 const SchoolsPage = lazy(() => import('@/features/admin/SchoolsPage'))
 const GroupsPage = lazy(() => import('@/features/admin/GroupsPage'))
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
           { path: 'roster', element: s(<RosterPage />) },
           { path: 'results', element: s(<ResultsPage />) },
           { path: 'live', element: s(<LivePage />) },
+          { path: 'gym', element: s(<TeacherGymPage />) },
         ],
       },
       // full-page, printable (no dashboard chrome)

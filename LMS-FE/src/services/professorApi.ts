@@ -1,10 +1,33 @@
 import { http } from './http'
+import type { GymActivity, GymSummary } from './studentApi'
 import type {
   CertificateBatch, CertificateSettings, VoiceOptions, ContentItem, CreateEventInput, CreateEventResponse, EditableQuestion, EventDetail, EventQuestions, EventResults, EventSummary,
   GenerationProgress, OrchestratorStatus, ProfessorLogin, RosterUploadResponse,
 } from '@/types/api'
 
+/** A student on the teacher's rosters, with their Music Gym totals. */
+export interface TeacherGymStudent {
+  roll_number: string
+  name: string
+  sessions: number
+  sessions_this_week: number
+  voice_sessions: number
+  minutes: number
+  average_score: number | null
+  last_at: string | null
+}
+
+export interface TeacherGym {
+  students: TeacherGymStudent[]
+  summary: { students: number; practising_this_week: number; sessions: number; minutes: number; average_score: number | null }
+}
+
 export const professorApi = {
+  // Music Gym practice by the students on this teacher's rosters
+  gym: () => http.get<TeacherGym>('/professor/gym', { params: { t: Date.now() } }).then((r) => r.data),
+  gymStudent: (roll: string) =>
+    http.get<{ activities: GymActivity[]; summary: GymSummary }>(`/professor/gym/${encodeURIComponent(roll)}`).then((r) => r.data),
+
   login: (username: string, password: string) =>
     http.post<ProfessorLogin>('/professor/login', { username, password }).then((r) => r.data),
   me: () => http.get<{ professor_id: string; username: string; display_name: string; school_name?: string;

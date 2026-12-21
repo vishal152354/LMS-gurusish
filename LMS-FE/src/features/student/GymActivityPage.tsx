@@ -1,28 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Clock, Dumbbell, ExternalLink, Mic, Music, RefreshCw, Target, CalendarClock } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { cn } from '@/lib/utils'
+import { GymSessionsTable, GymStat as Stat } from '@/features/gym/GymSessionsTable'
 import { apiError } from '@/services/http'
 import { studentApi, type GymActivity, type GymSummary } from '@/services/studentApi'
 import { useAppSelector } from '@/store'
 import { useMusicGymUrl } from './musicGym'
 
-type Filter = 'all' | 'voice' | 'studio'
-
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-
-const minutes = (sec: number) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} s`)
-
 export default function GymActivityPage() {
   const student = useAppSelector((s) => s.auth.student)!
   const [data, setData] = useState<{ activities: GymActivity[]; summary: GymSummary } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<Filter>('all')
   const practiceUrl = useMusicGymUrl(student.roll, '/practice')
   const studioUrl = useMusicGymUrl(student.roll, '/studio')
 
@@ -39,7 +29,6 @@ export default function GymActivityPage() {
     return () => document.removeEventListener('visibilitychange', onFocus)
   }, [load])
 
-  const rows = useMemo(() => (data?.activities ?? []).filter((a) => filter === 'all' || a.kind === filter), [data, filter])
   const s = data?.summary
 
   return (
@@ -98,70 +87,9 @@ export default function GymActivityPage() {
       )}
 
       {data && data.activities.length > 0 && (
-        <Card className="mt-6">
-          <CardContent className="p-0">
-            <div className="flex flex-wrap gap-1 border-b border-border p-3" role="tablist" aria-label="Filter sessions">
-              {([['all', 'All'], ['voice', 'Voice Practice'], ['studio', 'Lesson Studio']] as const).map(([k, label]) => (
-                <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}
-                  className={cn('rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                    filter === k ? 'bg-accent-soft text-accent' : 'text-muted-foreground hover:bg-muted')}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Activity</TableHead>
-                  <TableHead>Raga</TableHead>
-                  <TableHead className="text-right">Tempo</TableHead>
-                  <TableHead className="text-right">Time</TableHead>
-                  <TableHead className="text-right">Voice match</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground tabular">{when(a.at)}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={a.kind === 'voice' ? 'accent' : 'default'}>{a.kind === 'voice' ? <Mic className="size-3" /> : <Music className="size-3" />}{a.kind === 'voice' ? 'Voice' : 'Lesson'}</Badge>
-                        <span className="font-medium">{a.title}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{a.raga || '—'}</TableCell>
-                    <TableCell className="text-right tabular">{a.bpm ? `${Math.round(a.bpm)} BPM` : '—'}</TableCell>
-                    <TableCell className="text-right tabular">{minutes(a.duration_sec)}</TableCell>
-                    <TableCell className="text-right tabular">
-                      {a.score == null ? <span className="text-subtle-foreground">Not scored</span> : (
-                        <span className={cn('font-semibold', a.score >= 75 ? 'text-success-text' : a.score >= 50 ? 'text-warning-text' : 'text-destructive-text')}>
-                          {a.score}%
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {rows.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No sessions of this kind yet.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <GymSessionsTable activities={data.activities} className="mt-6" />
       )}
     </main>
   )
 }
 
-function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
-  return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">{icon}{label}</div>
-        <div className="mt-1.5 font-display text-2xl font-semibold tabular">{value}</div>
-        {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
-      </CardContent>
-    </Card>
-  )
-}

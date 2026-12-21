@@ -11,7 +11,7 @@ Practice is not marked: nothing here touches results, marks or certificates.
 import json
 import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from ..database.db import get_conn
 
 router = APIRouter(prefix="/student/gym", tags=["music-gym"])
+teacher_router = APIRouter(prefix="/professor/gym", tags=["music-gym"])
 
 MAX_BATCH = 100
 MAX_LIST = 500
@@ -140,11 +141,15 @@ async def gym_activity_list(roll_number: str):
     roll = roll_number.strip().upper()
     conn = get_conn()
     try:
-        rows = conn.execute(
-            """SELECT music_session_id, kind, at, title, raga, bpm, duration_sec, score, notes, detail
-               FROM gym_activity WHERE roll_number=? ORDER BY at DESC LIMIT ?""", (roll, MAX_LIST)).fetchall()
+        return _activity(conn, roll)
     finally:
         conn.close()
+
+
+def _activity(conn, roll: str) -> dict:
+    rows = conn.execute(
+        """SELECT music_session_id, kind, at, title, raga, bpm, duration_sec, score, notes, detail
+           FROM gym_activity WHERE roll_number=? ORDER BY at DESC LIMIT ?""", (roll, MAX_LIST)).fetchall()
     items = []
     for r in rows:
         d = r["detail"]
@@ -164,3 +169,78 @@ async def gym_activity_list(roll_number: str):
             "last_at": items[0]["at"] if items else None,
         },
     }
+
+
+# ── Teachers: the gym activity of every student on their rosters ─────────────────────
+
+def _teacher(token: str) -> dict:
+    from .professor import _auth
+    return _auth(token)
+
+
+_ROSTER = """SELECT DISTINCT es.roll_number FROM event_students es
+             JOIN viva_events e ON e.id = es.event_id WHERE e.professor_id=?"""
+
+
+@teacher_router.get("")
+async def teacher_gym(token: str):
+    """One row per student on this teacher's rosters, with their Music Gym totals."""
+    prof = _teacher(token)
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    conn = get_conn()
+    try:
+        rolls = [r["roll_number"] for r in conn.execute(_ROSTER, (prof["id"],)).fetchall()]
+        names = {}
+        for r in conn.execute(
+                f"""SELECT es.roll_number, es.name FROM event_students es JOIN viva_events e ON e.id = es.event_id
+                    WHERE e.professor_id=? AND es.name IS NOT NULL AND TRIM(es.name) <> ''""", (prof["id"],)).fetchall():
+            names.setdefault(r["roll_number"], r["name"])
+        for r in conn.execute(f"SELECT s.id, s.name FROM students s WHERE s.id IN ({_ROSTER})", (prof["id"],)).fetchall():
+            names[r["id"]] = r["name"] or names.get(r["id"])
+        stats = {r["roll_number"]: r for r in conn.execute(
+            f"""SELECT roll_number, COUNT(*) AS sessions, COALESCE(SUM(duration_sec), 0) AS seconds, AVG(score) AS avg_score,
+                       MAX(at) AS last_at, SUM(CASE WHEN at >= ? THEN 1 ELSE 0 END) AS week,
+                       SUM(CASE WHEN kind = 'voice' THEN 1 ELSE 0 END) AS voice
+                FROM gym_activity WHERE roll_number IN ({_ROSTER}) GROUP BY roll_number""",
+            (week_ago, prof["id"])).fetchall()}
+    finally:
+        conn.close()
+    students = []
+    for roll in rolls:
+        st = stats.get(roll)
+        students.append({
+            "roll_number": roll, "name": names.get(roll) or roll,
+            "sessions": int(st["sessions"]) if st else 0,
+            "sessions_this_week": int(st["week"] or 0) if st else 0,
+            "voice_sessions": int(st["voice"] or 0) if st else 0,
+            "minutes": round(float(st["seconds"]) / 60, 1) if st else 0.0,
+            "average_score": round(float(st["avg_score"]), 1) if st and st["avg_score"] is not None else None,
+            "last_at": _iso(st["last_at"]) if st and st["last_at"] else None,
+        })
+    students.sort(key=lambda x: x["last_at"] or "", reverse=True)
+    active = [x for x in students if x["sessions_this_week"]]
+    scored = [x["average_score"] for x in students if x["average_score"] is not None]
+    return {
+        "students": students,
+        "summary": {
+            "students": len(students),
+            "practising_this_week": len(active),
+            "sessions": sum(x["sessions"] for x in students),
+            "minutes": round(sum(x["minutes"] for x in students), 1),
+            "average_score": round(sum(scored) / len(scored), 1) if scored else None,
+        },
+    }
+
+
+@teacher_router.get("/{roll_number}")
+async def teacher_gym_student(roll_number: str, token: str):
+    """One student's Music Gym sessions, for a teacher who has them on a roster."""
+    prof = _teacher(token)
+    roll = roll_number.strip().upper()
+    conn = get_conn()
+    try:
+        if not conn.execute(_ROSTER + " AND es.roll_number=?", (prof["id"], roll)).fetchone():
+            raise HTTPException(404, "That student isn't on any of your rosters.")
+        return _activity(conn, roll)
+    finally:
+        conn.close()

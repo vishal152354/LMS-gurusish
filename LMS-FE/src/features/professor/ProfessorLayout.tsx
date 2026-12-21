@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { Activity, BarChart3, CalendarPlus, Camera, FileText, LogOut, Users } from 'lucide-react'
+import { Activity, BarChart3, CalendarPlus, Camera, Dumbbell, FileText, LogOut, Users } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { NotificationBell } from '@/components/NotificationBell'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -23,6 +23,7 @@ const NAV = [
   { to: 'roster', label: 'Roster', icon: Users },
   { to: 'results', label: 'Results', icon: BarChart3 },
   { to: 'live', label: 'Live', icon: Activity },
+  { to: 'gym', label: 'Gym activity', icon: Dumbbell },
 ]
 
 export default function ProfessorLayout() {
