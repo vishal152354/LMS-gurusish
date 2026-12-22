@@ -1,10 +1,10 @@
-/** Ellie's page tours. `target` = a [data-tour="…"] element to highlight; steps
+/** Vini's page tours. `target` = a [data-tour="…"] element to highlight; steps
  *  whose target isn't on screen are skipped, so tours adapt to what's there. */
 export interface TourStep { target?: string; title: string; text: string }
 
 export const TOURS: Record<string, TourStep[]> = {
   login: [
-    { title: 'Hi, I’m Ellie!', text: 'I’ll walk you through Pariksha. You can skip me any time, or call me back with the elephant button.' },
+    { title: 'Hi, I’m Vini!', text: 'I’ll walk you through Pariksha. You can skip me any time, or call me back with the elephant button.' },
     { target: 'login-form', title: 'Sign in', text: 'Students: type your roll number, and your full name as the password, exactly as your teacher has them. Teachers and admins: use your username and password.' },
   ],
   'student-tests': [

@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Progress } from '@/components/ui/progress'
 import { useGuide, useTour } from '@/features/guide/guideContext'
 import { cn } from '@/lib/utils'
-import { Elephant } from '@/features/guide/Elephant'
+import { Vini } from '@/features/guide/Vini'
 import { exitFullscreen, useIntegrityGuard } from '@/hooks/useIntegrityGuard'
 import { apiError } from '@/services/http'
 import { studentApi } from '@/services/studentApi'
@@ -81,7 +81,7 @@ export default function TakeTestPage() {
   const question = paper[number - 1] ?? null
   const review = reviews[number] ?? null
 
-  // Ellie: the intro tour before starting, then a short tour the first time each question type appears
+  // Vini: the intro tour before starting, then a short tour the first time each question type appears
   useTour(question ? TYPE_META[question.type].tour : 'test-intro', phase === 'ready' || phase === 'question')
 
   useEffect(() => {
@@ -256,13 +256,13 @@ export default function TakeTestPage() {
   const markedCount = marked.size
   const draft = drafts.current[number]
 
-  // ── finished: Ellie celebrates while the result loads ───────
+  // ── finished: Vini celebrates while the result loads ───────
   if (phase === 'finishing') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center" role="status">
-        <Elephant mood="cheer" size={150} className="ellie-pop" />
+        <Vini mood="cheer" size={150} className="vini-pop" />
         <h1 className="font-display text-3xl font-semibold">All done!</h1>
-        <p className="text-muted-foreground">Ellie is adding up your answers…</p>
+        <p className="text-muted-foreground">Vini is adding up your answers…</p>
       </div>
     )
   }
@@ -439,7 +439,7 @@ export default function TakeTestPage() {
 
       {/* Previous · Mark for review · Clear · Next */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur" aria-label="Move between questions">
-        {/* right padding keeps Next clear of Ellie’s button in the corner */}
+        {/* right padding keeps Next clear of Vini’s button in the corner */}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 py-3 pl-4 pr-20 sm:pr-24">
           <Button variant="outline" onClick={() => go(number - 1)} disabled={number <= 1}><ChevronLeft />Previous</Button>
           <Button variant={isMarked ? 'accent' : 'ghost'} onClick={toggleMark} aria-pressed={isMarked}>
@@ -530,7 +530,7 @@ function DeckView({ deck, keyboardEnabled }: { deck: Deck | null; keyboardEnable
     return (
       <Card><CardContent className="flex flex-col items-center gap-3 p-10 text-center" role="status">
         <Loader2 className="size-6 animate-spin text-accent" />
-        <p className="font-semibold">Ellie is writing your flashcards…</p>
+        <p className="font-semibold">Vini is writing your flashcards…</p>
         <p className="text-sm text-muted-foreground">This can take a minute or two the first time. You can also start the test now.</p>
       </CardContent></Card>
     )

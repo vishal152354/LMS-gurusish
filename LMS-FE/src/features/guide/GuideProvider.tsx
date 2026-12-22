@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store'
 import { guideToggled, toursReset, tourSeen } from '@/store/guideSlice'
-import { Elephant, type Mood } from './Elephant'
+import { Vini, type Mood } from './Vini'
 import { GuideContext, type GuideApi } from './guideContext'
 import { TOURS, type TourStep } from './tours'
 
@@ -62,8 +62,8 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       {tour && <TourOverlay tour={tour} setTour={setTour} onEnd={end} />}
       {!tour && bubble && createPortal(
         <div className="pointer-events-none fixed bottom-20 right-4 z-[60] flex items-end gap-2 sm:right-6" role="status" aria-live="polite" key={bubble.key}>
-          <div className="ellie-pop mb-10 max-w-60 rounded-2xl rounded-br-sm border border-border-strong bg-popover px-4 py-2.5 text-sm font-medium shadow-xl">{bubble.text}</div>
-          <Elephant mood={bubble.mood} size={84} className="ellie-pop drop-shadow-xl" />
+          <div className="vini-pop mb-10 max-w-60 rounded-2xl rounded-br-sm border border-border-strong bg-popover px-4 py-2.5 text-sm font-medium shadow-xl">{bubble.text}</div>
+          <Vini mood={bubble.mood} size={84} className="vini-pop drop-shadow-xl" />
         </div>,
         document.body,
       )}
@@ -88,17 +88,17 @@ function HelpButton({ enabled, canTour, onTour, onToggle, onReset }: {
     <div className="fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button aria-label="Ask Ellie, your guide"
+          <button aria-label="Ask Vini, your guide"
             className={cn('flex size-14 items-center justify-center rounded-full border border-border-strong bg-popover shadow-xl transition-transform hover:scale-105 cursor-pointer', !enabled && 'opacity-60')}>
-            <Elephant size={46} mood="idle" />
+            <Vini size={46} mood="idle" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top" className="w-60">
-          <DropdownMenuLabel>Ellie, your guide</DropdownMenuLabel>
+          <DropdownMenuLabel>Vini, your guide</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!canTour} onSelect={onTour}><Compass />Show me around this page</DropdownMenuItem>
           <DropdownMenuItem onSelect={onReset}><RotateCcw />Replay all tours</DropdownMenuItem>
-          <DropdownMenuItem onSelect={onToggle}>{enabled ? <><BellOff />Turn Ellie off</> : <><Bell />Turn Ellie on</>}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onToggle}>{enabled ? <><BellOff />Turn Vini off</> : <><Bell />Turn Vini on</>}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -149,7 +149,7 @@ function TourOverlay({ tour, setTour, onEnd }: {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [go, last, onEnd])
 
-  // place the card (Ellie + speech) beside the target: below if there's room, else above
+  // place the card (Vini + speech) beside the target: below if there's room, else above
   const small = vp.w < 640
   const cardW = Math.min(CARD_W, vp.w - 32)
   const cardH = 230
@@ -164,7 +164,7 @@ function TourOverlay({ tour, setTour, onEnd }: {
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="ellie-title" aria-describedby="ellie-text">
+    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="vini-title" aria-describedby="vini-text">
       {/* dim + spotlight */}
       {rect ? (
         <div className="pointer-events-none fixed rounded-xl ring-2 ring-accent transition-all duration-500 ease-out"
@@ -172,13 +172,13 @@ function TourOverlay({ tour, setTour, onEnd }: {
       ) : (
         <div className="fixed inset-0 bg-[rgb(43_37_87/0.5)] transition-opacity" />
       )}
-      {/* Ellie walks to each step */}
+      {/* Vini walks to each step */}
       <div className="fixed transition-[top,left] duration-500 ease-[cubic-bezier(.3,1.25,.5,1)]" style={{ top, left, width: cardW }}>
         <div className="flex items-end gap-1">
-          <Elephant key={`${tour.id}-${tour.i}`} mood={last ? 'cheer' : 'talk'} size={92} className="ellie-pop -mb-1 shrink-0 drop-shadow-xl" />
-          <div className="ellie-pop flex-1 rounded-2xl rounded-bl-sm border border-border-strong bg-popover p-4 shadow-2xl" key={`b-${tour.i}`}>
-            <h2 id="ellie-title" className="text-[15px] font-bold">{step.title}</h2>
-            <p id="ellie-text" className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+          <Vini key={`${tour.id}-${tour.i}`} mood={last ? 'cheer' : 'talk'} size={92} className="vini-pop -mb-1 shrink-0 drop-shadow-xl" />
+          <div className="vini-pop flex-1 rounded-2xl rounded-bl-sm border border-border-strong bg-popover p-4 shadow-2xl" key={`b-${tour.i}`}>
+            <h2 id="vini-title" className="text-[15px] font-bold">{step.title}</h2>
+            <p id="vini-text" className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
             <div className="mt-3 flex items-center justify-between gap-2">
               <div className="flex gap-1" aria-label={`Step ${tour.i + 1} of ${tour.steps.length}`}>
                 {tour.steps.map((_, i) => (

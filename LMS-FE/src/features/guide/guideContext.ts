@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect } from 'react'
-import type { Mood } from './Elephant'
+import type { Mood } from './Vini'
 
 export interface GuideApi {
   /** Start a page tour (once per tour unless `force`). */
   startTour: (id: string, force?: boolean) => void
-  /** A short message from Ellie that disappears on its own. */
+  /** A short message from Vini that disappears on its own. */
   say: (text: string, mood?: Mood, ms?: number) => void
   /** The tour the help button replays on this page. */
   setPageTour: (id: string | null) => void

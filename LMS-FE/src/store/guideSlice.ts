@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
-/** Ellie's state: whether she's switched on, and which page tours have been seen. */
+/** Vini's state: whether she's switched on, and which page tours have been seen. */
 interface GuideState { enabled: boolean; seen: Record<string, true> }
 
 const guideSlice = createSlice({
