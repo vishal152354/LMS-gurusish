@@ -3,6 +3,7 @@ import { ChevronDown, Download, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { AnswerDonut } from '@/components/AnswerDonut'
 import { QuestionReview } from '@/components/QuestionReview'
+import type { SongTeacherTools } from '@/components/SongResultDetails'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -20,13 +21,14 @@ const FILTERS: ('All' | ResultStatus)[] = ['All', 'Completed', 'In Progress', 'N
 
 /** One test's results: stats, class chart, status filters and the per-student table.
  *  Shared by the teacher Results page and the admin console. */
-export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, actions, rowAction }: {
+export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, actions, rowAction, songTools }: {
   eventId: string
   fetchResults: (eventId: string) => Promise<EventResults>
   exportHref: string
   onLoaded?: (rows: ResultRow[]) => void
   actions?: ReactNode                              // extra buttons beside Refresh / Export
   rowAction?: (row: ResultRow) => ReactNode        // e.g. a per-student certificate link
+  songTools?: (row: ResultRow, reload: () => Promise<void>) => SongTeacherTools   // teacher: listen to and re-mark song recordings
 }) {
   const [rows, setRows] = useState<ResultRow[] | null>(null)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All')
@@ -128,9 +130,9 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, acti
                       <TableRow className="bg-muted/50 hover:bg-muted/50">
                         <TableCell colSpan={rowAction ? 6 : 5} className="p-0">
                           <div className="grid gap-6 p-6 animate-fade-up md:grid-cols-[minmax(240px,320px)_1fr]">
-                            {r.breakdown.questions?.[0]?.voice ? (
+                            {r.breakdown.questions?.[0]?.voice || r.breakdown.questions?.[0]?.song ? (
                               <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card p-5 text-center">
-                                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Voice match</span>
+                                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{r.breakdown.questions[0].song ? 'Song score' : 'Voice match'}</span>
                                 <span className="text-4xl font-bold tabular">{r.total}<span className="text-lg text-muted-foreground"> / {r.max_marks}</span></span>
                                 <span className="text-sm font-semibold text-muted-foreground">{r.grade}</span>
                               </div>
@@ -138,9 +140,9 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, acti
                               <AnswerDonut correct={r.breakdown.correct} wrong={r.breakdown.wrong} unanswered={r.breakdown.unanswered}
                                 marks={`${r.total} / ${r.max_marks}`} size={140} />
                             )}
-                            <div className="max-h-80 overflow-y-auto pr-1">
+                            <div className={cn('pr-1', !r.breakdown.questions?.[0]?.song && 'max-h-80 overflow-y-auto')}>
                               {r.breakdown.questions ? (
-                                <QuestionReview items={r.breakdown.questions.map((q) => ({
+                                <QuestionReview songTools={songTools?.(r, () => load(true))} items={r.breakdown.questions.map((q) => ({
                                   ...q, marks: q.marks_awarded ?? null, maxMarks: q.max_marks ?? null,
                                 }))} />
                               ) : (

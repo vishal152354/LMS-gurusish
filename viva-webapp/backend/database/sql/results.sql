@@ -96,3 +96,5 @@ GROUP BY test_id, test_title, teacher_name;
 
 -- voice assessments are stored as one 'voice' answer per attempt
 ALTER TYPE pariksha.question_type ADD VALUE IF NOT EXISTS 'voice';
+-- and song recordings as one 'song' answer
+ALTER TYPE pariksha.question_type ADD VALUE IF NOT EXISTS 'song';

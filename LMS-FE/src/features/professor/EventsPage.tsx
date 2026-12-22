@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import moment from 'moment'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BarChart3, CalendarDays, Check, ClipboardCheck, GraduationCap, ListChecks, Mic, Minus, PencilLine, PenLine, Plus, Shuffle, Sparkles, Trash2, Users } from 'lucide-react'
+import { BarChart3, CalendarDays, Check, ClipboardCheck, Disc3, GraduationCap, ListChecks, Mic, Minus, PencilLine, PenLine, Plus, Shuffle, Sparkles, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -16,6 +16,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -32,13 +33,13 @@ const count = z.coerce.number().int().min(0).max(30)
 const mark = z.coerce.number().int('Whole numbers only').min(1, 'At least 1 mark').max(100, 'At most 100 marks')
 const schema = z.object({
   title: z.string().trim().min(3, 'Give the test a title').max(120),
-  mode: z.enum(['unguided', 'guided', 'voice']),
+  mode: z.enum(['unguided', 'guided', 'voice', 'song']),
   upload_ids: z.array(z.string()).max(10, 'Choose at most 10 content items'),
   types: z.object({ mcq: count, fill_blank: count, match: count }),
   marks: z.object({ mcq: mark, fill_blank: mark, match: mark }),
   event_date: z.date(),
 }).superRefine((v, ctx) => {
-  if (v.mode === 'voice') return            // a voice assessment has no content or questions
+  if (v.mode === 'voice' || v.mode === 'song') return   // singing tests have no content or questions
   if (!v.upload_ids.length) ctx.addIssue({ code: 'custom', path: ['upload_ids'], message: 'Tick at least one content item' })
   const n = v.types.mcq + v.types.fill_blank + v.types.match
   if (n < 1) ctx.addIssue({ code: 'custom', path: ['types'], message: 'Choose at least one question' })
@@ -54,6 +55,7 @@ const MODES: { key: TestMode; label: string; hint: string; icon: typeof ListChec
   { key: 'unguided', label: 'Unguided', hint: 'Exam. Answers and score only at the end.', icon: ClipboardCheck },
   { key: 'guided', label: 'Guided', hint: 'Practice. Flashcards first, then the answer after every question.', icon: GraduationCap },
   { key: 'voice', label: 'Voice assessment', hint: 'Students sing on the Gurusish Music Platform; their voice-match score (out of 100) comes back here.', icon: Mic },
+  { key: 'song', label: 'Song recording', hint: 'Students record a song on camera in the music recorder. You get the score (out of 100) and the recording.', icon: Disc3 },
 ]
 const SHORT: Record<QuestionType, string> = { mcq: 'MCQ', fill_blank: 'fill-in', match: 'match' }
 type FormValues = z.infer<typeof schema>
@@ -98,12 +100,12 @@ export default function EventsPage() {
                     <div className="min-w-0">
                       <h3 className="truncate text-lg font-semibold">{ev.title}</h3>
                       <p className="truncate text-sm text-muted-foreground">
-                        {ev.mode === 'voice'
+                        {ev.mode === 'song' ? `Song recording${ev.song?.song ? ` · ${ev.song.song}` : ''} · out of 100` : ev.mode === 'voice'
                           ? 'Voice assessment · Gurusish Music Platform · out of 100'
                           : `${ev.num_questions} questions · ${ev.total_marks ?? ev.num_questions * ev.marks_per_question} marks · ${ev.content_name}`}
                       </p>
                       {ev.mode === 'voice' && ev.voice && <VoiceSettingsChips settings={ev.voice} className="mt-1.5" />}
-                      {ev.question_types && ev.mode !== 'voice' && (
+                      {ev.question_types && ev.mode !== 'voice' && ev.mode !== 'song' && (
                         <p className="mt-0.5 text-xs text-subtle-foreground">
                           {(Object.keys(SHORT) as QuestionType[]).filter((k) => ev.question_types![k])
                             .map((k) => `${ev.question_types![k]} ${SHORT[k]} × ${ev.type_marks?.[k] ?? ev.marks_per_question}`).join(' · ')}
@@ -115,13 +117,14 @@ export default function EventsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={ev.mode === 'unguided' || !ev.mode ? 'default' : 'accent'}>
                       {ev.mode === 'voice' ? <><Mic className="size-3" />Voice assessment</>
+                        : ev.mode === 'song' ? <><Disc3 className="size-3" />Song recording</>
                         : ev.mode === 'guided' ? <><GraduationCap className="size-3" />Guided</> : <><ClipboardCheck className="size-3" />Unguided</>}
                     </Badge>
                     <Badge><CalendarDays className="size-3" />{moment(ev.event_date).format('D MMM YYYY')}</Badge>
                     <Badge variant={ev.roster_count ? 'accent' : 'warning'}><Users className="size-3" />{ev.roster_count} in roster</Badge>
                     <Badge variant={ev.completed ? 'success' : 'default'}><Check className="size-3" />{ev.completed} completed</Badge>
                     <div className="ml-auto flex gap-1">
-                      {ev.mode !== 'voice' && (
+                      {ev.mode !== 'voice' && ev.mode !== 'song' && (
                         <Button asChild size="sm" variant="ghost"><Link to={`/teacher/events/${ev.event_id}/questions`}><PencilLine />Questions</Link></Button>
                       )}
                       <Button asChild size="sm" variant="ghost"><Link to={`/teacher/roster?event=${ev.event_id}`}><Users />Roster</Link></Button>
@@ -170,7 +173,10 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
   }, [preselect, content, form])
 
   const [voice, setVoice] = useState<VoiceSettingsInput>(DEFAULT_VOICE)
+  const [song, setSong] = useState({ song: '', instructions: '' })
+  const isSong = form.watch('mode') === 'song'
   const isVoice = form.watch('mode') === 'voice'
+  const sung = isSong || isVoice            // no content, questions or marks to choose
   const types = form.watch('types')
   const marks = form.watch('marks')
   const keys = Object.keys(SHORT) as QuestionType[]
@@ -187,6 +193,16 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
         form.reset({ ...v, title: '' })
         onCreated()
       } catch (e) { toast.error('Could not create the voice assessment', { description: apiError(e) }) }
+      return
+    }
+    if (v.mode === 'song') {
+      try {
+        await professorApi.createEvent({ title: v.title, mode: 'song', song, event_date: moment(v.event_date).format('YYYY-MM-DD') })
+        toast.success('Song recording test created', { description: 'Add a roster to assign students. Scores are out of 100.' })
+        form.reset({ ...v, title: '' })
+        setSong({ song: '', instructions: '' })
+        onCreated()
+      } catch (e) { toast.error('Could not create the test', { description: apiError(e) }) }
       return
     }
     const pid = uuid()
@@ -231,7 +247,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
             <FormField control={form.control} name="title" render={({ field }) => (
-              <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="e.g. Unit 2 — Ohm’s law" {...field} /></FormControl><FormMessage /></FormItem>
+              <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="e.g. Unit 2 — Sarali Varisai" {...field} /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="mode" render={({ field }) => (
               <FormItem>
@@ -241,7 +257,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
                     const on = field.value === key
                     return (
                       <button key={key} type="button" role="radio" aria-checked={on} onClick={() => field.onChange(key)}
-                        className={cn('flex cursor-pointer flex-col gap-1.5 rounded-lg border p-3 text-left transition-colors', key === 'voice' && 'col-span-2',
+                        className={cn('flex cursor-pointer flex-col gap-1.5 rounded-lg border p-3 text-left transition-colors', (key === 'voice' || key === 'song') && 'col-span-2',
                           on ? 'border-accent/60 bg-accent-soft ring-1 ring-accent/40' : 'border-border bg-muted hover:border-border-strong')}>
                         <span className="flex items-center gap-2 text-sm font-semibold">
                           <span className={cn('flex size-7 items-center justify-center rounded-md', on ? 'bg-accent text-accent-foreground' : 'bg-card-strong text-muted-foreground')}>
@@ -268,8 +284,23 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
                 </p>
               </div>
             )}
+            {isSong && (
+              <div className="flex flex-col gap-3 rounded-lg border border-accent/30 bg-accent-soft/50 p-3">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Each student sends one recording. Pariksha scores how well the notes are in tune; in Results you can listen, see the face check and change the score.
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="song-name">Song to sing <span className="font-normal text-subtle-foreground">(optional)</span></Label>
+                  <Input id="song-name" value={song.song} maxLength={120} placeholder="e.g. Vara Veena" onChange={(e) => setSong((s) => ({ ...s, song: e.target.value }))} />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="song-notes">Instructions <span className="font-normal text-subtle-foreground">(optional)</span></Label>
+                  <Input id="song-notes" value={song.instructions} maxLength={500} placeholder="e.g. Sing the first two lines, twice" onChange={(e) => setSong((s) => ({ ...s, instructions: e.target.value }))} />
+                </div>
+              </div>
+            )}
             {isVoice && <VoiceSettingsFields value={voice} onChange={setVoice} />}
-            {!isVoice && <FormField control={form.control} name="upload_ids" render={({ field }) => {
+            {!sung && <FormField control={form.control} name="upload_ids" render={({ field }) => {
               const picked = new Set(field.value)
               const toggle = (id: string) => field.onChange(picked.has(id) ? field.value.filter((x) => x !== id) : [...field.value, id])
               return (
@@ -306,7 +337,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
                 </FormItem>
               )
             }} />}
-            {!isVoice && <FormField control={form.control} name="types" render={({ field }) => (
+            {!sung && <FormField control={form.control} name="types" render={({ field }) => (
               <FormItem data-tour="question-types">
                 <FormLabel>Question types and marks</FormLabel>
                 <div className="flex flex-col gap-2">
@@ -364,8 +395,8 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
               </FormItem>
             )} />
             <div className="flex items-center justify-between rounded-md border border-border bg-muted px-3 py-2.5 text-sm">
-              <span className="text-muted-foreground">{isVoice ? 'Voice-match score · total marks' : `${n} question${n === 1 ? '' : 's'} · total marks`}</span>
-              <span className="font-semibold tabular">{isVoice ? 100 : total || '—'}</span>
+              <span className="text-muted-foreground">{isSong ? 'Song score · total marks' : isVoice ? 'Voice-match score · total marks' : `${n} question${n === 1 ? '' : 's'} · total marks`}</span>
+              <span className="font-semibold tabular">{sung ? 100 : total || '—'}</span>
             </div>
 
             {visible && (
@@ -392,10 +423,10 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
               </div>
             )}
 
-            <Button type="submit" size="lg" loading={busy} disabled={!isVoice && !content.length} data-tour="create-test">
-              {isVoice ? 'Create voice assessment' : busy ? 'Generating questions…' : 'Create test'}
+            <Button type="submit" size="lg" loading={busy} disabled={!sung && !content.length} data-tour="create-test">
+              {isSong ? 'Create song recording test' : isVoice ? 'Create voice assessment' : busy ? 'Generating questions…' : 'Create test'}
             </Button>
-            <p className="text-xs text-subtle-foreground">Questions are written in parallel batches from the knowledge graph — usually under 30 seconds.</p>
+            {!sung && <p className="text-xs text-subtle-foreground">Questions are written in parallel batches from the knowledge graph — usually under 30 seconds.</p>}
           </form>
         </Form>
       </CardContent>

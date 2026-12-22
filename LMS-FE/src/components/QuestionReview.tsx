@@ -1,6 +1,7 @@
 import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { MatchPair, QuestionType, VoiceDetails } from '@/types/api'
+import type { MatchPair, QuestionType, SongDetails, VoiceDetails } from '@/types/api'
+import { SongResultDetails, type SongTeacherTools } from './SongResultDetails'
 import { VoiceResultDetails } from './VoiceResultDetails'
 import { ANSWER_COLORS } from './AnswerDonut'
 
@@ -16,6 +17,7 @@ export interface ReviewItem {
   maxMarks?: number | null
   pairs?: MatchPair[] | null
   voice?: VoiceDetails | null
+  song?: SongDetails | null
 }
 
 const TYPE_LABEL: Record<QuestionType | 'voice', string> = { mcq: 'Multiple choice', fill_blank: 'Fill in the blank', match: 'Match the following', voice: 'Voice assessment' }
@@ -23,7 +25,7 @@ const TYPE_LABEL: Record<QuestionType | 'voice', string> = { mcq: 'Multiple choi
 // 0.25 → "0.25", 0.5 → "0.5", 2 → "2"
 const fmt = (n: number) => String(Math.round(n * 100) / 100)
 
-export function QuestionReview({ items, className }: { items: ReviewItem[]; className?: string }) {
+export function QuestionReview({ items, className, songTools }: { items: ReviewItem[]; className?: string; songTools?: SongTeacherTools }) {
   return (
     <ol className={cn('flex flex-col gap-2', className)}>
       {items.map((q) => {
@@ -43,9 +45,11 @@ export function QuestionReview({ items, className }: { items: ReviewItem[]; clas
                   <span className="text-xs font-semibold text-muted-foreground tabular">{fmt(q.marks)} / {fmt(q.maxMarks)}</span>
                 )}
               </div>
-              {q.type && !q.voice && <p className="mt-0.5 text-[11px] uppercase tracking-wide text-subtle-foreground">{TYPE_LABEL[q.type as QuestionType | 'voice'] ?? ''}</p>}
+              {q.type && !q.voice && !q.song && <p className="mt-0.5 text-[11px] uppercase tracking-wide text-subtle-foreground">{TYPE_LABEL[q.type as QuestionType | 'voice'] ?? ''}</p>}
 
-              {q.voice ? (
+              {q.song ? (
+                <div className="mt-2"><SongResultDetails key={`${q.song.score}-${q.song.comment}`} song={q.song} teacher={songTools} /></div>
+              ) : q.voice ? (
                 <div className="mt-2"><VoiceResultDetails voice={q.voice} compact /></div>
               ) : q.type === 'match' && q.pairs ? (
                 <ul className="mt-2 flex flex-col gap-1 text-xs">

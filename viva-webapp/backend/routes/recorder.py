@@ -50,17 +50,11 @@ async def check_frame(frame: UploadFile = File(...)):
     return await run_in_threadpool(face_check.check, image)
 
 
-@router.post("/sessions")
-async def save_session(
-    name: str = Form(...),
-    roll: str = Form(""),
-    song: str = Form(""),
-    duration_s: float = Form(...),
-    face_checks: int = Form(0),
-    face_ok_checks: int = Form(0),
-    audio: UploadFile = File(...),
-    face: UploadFile = File(...),
-):
+async def store(name: str, roll: str, song: str, duration_s: float, face_checks: int, face_ok_checks: int,
+                audio: UploadFile, face: UploadFile, inspect=None, extra: dict | None = None) -> dict:
+    """Check and save one recording. `inspect(wav)` runs before anything is written; its answer is
+    kept in the recording's details (and an exception from it stops the save)."""
+    from starlette.concurrency import run_in_threadpool
     name, roll, song = _clean(name, 80), _clean(roll, 32).upper(), _clean(song, 120)
     if len(name) < 2:
         raise HTTPException(400, "Enter the singer's name")
@@ -76,7 +70,7 @@ async def save_session(
     except ValueError:
         raise HTTPException(400, "The face snapshot is not an image")
 
-    from starlette.concurrency import run_in_threadpool
+    analysis = await run_in_threadpool(inspect, wav) if inspect else None
     jpeg, snap_check = await run_in_threadpool(face_check.annotated_jpeg, image)
 
     face_checks = max(0, face_checks)
@@ -99,6 +93,33 @@ async def save_session(
         "face_ok_percent": round(100 * face_ok_checks / face_checks) if face_checks else None,
         "snapshot_status": snap_check["status"],
         "snapshot_ok": snap_check["ok"],
+        **(extra or {}),
     }
+    if analysis is not None:
+        meta["analysis"] = analysis
     (folder / "meta.json").write_text(json.dumps(meta, indent=2))
     return meta
+
+
+def recording_file(session_id: str, name: str) -> Path:
+    """The path of a saved recording's audio.wav or face.jpg."""
+    if not re.fullmatch(r"session_[0-9]{8}_[0-9]{6}_[0-9a-f]{6}", session_id or ""):
+        raise HTTPException(404, "Recording not found")
+    path = RECORDINGS_DIR / session_id / name
+    if not path.is_file():
+        raise HTTPException(404, "Recording not found")
+    return path
+
+
+@router.post("/sessions")
+async def save_session(
+    name: str = Form(...),
+    roll: str = Form(""),
+    song: str = Form(""),
+    duration_s: float = Form(...),
+    face_checks: int = Form(0),
+    face_ok_checks: int = Form(0),
+    audio: UploadFile = File(...),
+    face: UploadFile = File(...),
+):
+    return await store(name, roll, song, duration_s, face_checks, face_ok_checks, audio, face)

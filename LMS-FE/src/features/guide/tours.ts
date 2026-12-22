@@ -5,8 +5,7 @@ export interface TourStep { target?: string; title: string; text: string }
 export const TOURS: Record<string, TourStep[]> = {
   login: [
     { title: 'Hi, I’m Ellie!', text: 'I’ll walk you through Pariksha. You can skip me any time, or call me back with the elephant button.' },
-    { target: 'login-role', title: 'Who are you today?', text: 'Students take tests. Teachers create them and see the results. Admins manage accounts. Pick one here.' },
-    { target: 'login-form', title: 'Sign in', text: 'Students: type your roll number and name exactly as your teacher has them. That’s all you need!' },
+    { target: 'login-form', title: 'Sign in', text: 'Students: type your roll number, and your full name as the password, exactly as your teacher has them. Teachers and admins: use your username and password.' },
   ],
   'student-tests': [
     { title: 'Your tests live here', text: 'Every test your teacher gives you shows up on this page.' },

@@ -158,6 +158,105 @@ def _set_status(upload_id: str, step: int, name: str, pct: int, msg: str, ready:
         "okf_ready": ready, "message": msg
     }
 
+# ─── long documents ─────────────────────────────────────────────────────────
+
+PART_CHARS = 8_000
+MAX_PARTS = 24
+PART_PARALLEL = 3
+
+PART_PROMPT = """You are preparing study notes from part {i} of {n} of "{name}".
+List every distinct topic this part teaches that a teacher could test. Use ONLY facts stated in the text.
+- Copy exact names, numbers, terms and definitions. Where the text lists items or defines terms, include ALL of them.
+- Skip blank exercises, worksheets, page numbers, QR code instructions, credits and lesson housekeeping.
+- Never guess what belongs in a gap or an image that is missing from the text.
+- Exercise and worksheet items (true/false, tick the correct one, match, fill in, questions) may be deliberately wrong
+  or unanswered: never turn them into facts. Use only what the lessons themselves explain.
+- Keep facts with the person or thing the text gives them to; if it isn't clear who a sentence is about, leave it out.
+- 2 to 8 topics; an empty list if this part teaches nothing.
+Return ONLY valid JSON, no markdown fences:
+{{"summary":"one sentence","concepts":[{{"title":"Specific title","description":"one sentence","tags":["t1","t2"],"content":"all the facts, in plain sentences","key_points":["p1","p2","p3"],"importance":"high|medium|low"}}]}}
+
+TEXT:
+---
+{part}
+---"""
+
+
+def _parts(text: str) -> list[str]:
+    """The whole text in pieces of about PART_CHARS, cut between lines, overlapping by a few lines."""
+    size = max(PART_CHARS, -(-len(text) // MAX_PARTS))
+    out, cur, length = [], [], 0
+    for line in (l for l in text.splitlines() if l.strip()):
+        for piece in [line[i:i + size] for i in range(0, len(line), size)]:
+            if length + len(piece) > size and cur:
+                out.append("\n".join(cur))
+                cur = cur[-3:] if sum(map(len, cur[-3:])) < size // 4 else []
+                length = sum(len(l) + 1 for l in cur)
+            cur.append(piece)
+            length += len(piece) + 1
+    if cur:
+        out.append("\n".join(cur))
+    return out
+
+
+def _json_object(reply: str) -> dict:
+    m = re.search(r"\{[\s\S]+\}", reply)
+    d = json.loads(m.group()) if m else {}
+    return d if isinstance(d, dict) else {}
+
+
+async def _extract_in_parts(text: str, filename: str, hermes_client, on_progress) -> dict | None:
+    """Concepts from every part of a long document. None if any part couldn't be read twice over,
+    so the caller falls back rather than silently leaving a hole."""
+    import asyncio, logging
+    log = logging.getLogger("okf_pipeline")
+    parts = _parts(text)
+    done, gate = 0, asyncio.Semaphore(PART_PARALLEL)
+
+    async def one(i, part):
+        nonlocal done
+        prompt = PART_PROMPT.format(i=i + 1, n=len(parts), name=filename, part=part)
+        async with gate:
+            for attempt in range(3):
+                try:
+                    d = _json_object(await hermes_client.chat(prompt, max_tokens=5000))
+                    if isinstance(d.get("concepts"), list):
+                        done += 1
+                        on_progress(done, len(parts))
+                        return d
+                except json.JSONDecodeError as e:
+                    log.warning("part %d of %s, attempt %d: %s", i + 1, filename, attempt + 1, e)
+        return None
+
+    results = await asyncio.gather(*(one(i, p) for i, p in enumerate(parts)))
+    if any(r is None for r in results):
+        log.error("%s: could not read part(s) %s", filename, [i + 1 for i, r in enumerate(results) if r is None])
+        return None
+    concepts, by_title = [], {}
+    for r in results:
+        for c in r["concepts"]:
+            if not isinstance(c, dict) or not str(c.get("title") or "").strip() or not str(c.get("content") or "").strip():
+                continue
+            tags = c.get("tags") if isinstance(c.get("tags"), list) else []
+            points = c.get("key_points") if isinstance(c.get("key_points"), list) else []
+            c = {"id": _slug(str(c["title"]))[:80] or "topic", "title": str(c["title"]).strip(),
+                 "description": str(c.get("description") or "").strip(), "tags": [str(t) for t in tags][:5],
+                 "content": str(c["content"]).strip(), "key_points": [str(p) for p in points],
+                 "importance": c.get("importance") if c.get("importance") in ("high", "medium", "low") else "medium"}
+            same = by_title.get(c["id"])
+            if same:                                       # taught in two places: one note with both
+                if c["content"] not in same["content"]:
+                    same["content"] += "\n\n" + c["content"]
+                    same["key_points"] += [p for p in c["key_points"] if p not in same["key_points"]]
+                continue
+            by_title[c["id"]] = c
+            concepts.append(c)
+    if not concepts:
+        return None
+    return {"title": filename, "summary": " ".join(str(r.get("summary") or "").strip() for r in results).strip(),
+            "concepts": concepts, "methods": [], "findings": [], "conclusion": None}
+
+
 # ─── main pipeline ──────────────────────────────────────────────────────────
 
 async def run_pipeline(
@@ -244,6 +343,13 @@ async def run_pipeline(
         if not all_items:
             hermes_ok = False  # Hermes wrote nothing valid; fall through to LLM fallback
 
+    data = None
+    if not hermes_ok and len(text) > PART_CHARS:
+        # Long document: read all of it, part by part
+        data = await _extract_in_parts(text, filename, hermes_client, lambda done, total: _set_status(
+            db_upload_id, 3, "Identifying concepts", 35 + int(20 * done / total),
+            f"Reading the document: {done} of {total} parts done..."))
+
     if not hermes_ok:
         # Fallback: use old LLM prompt approach with truncated text
         _set_status(db_upload_id, 3, "Identifying concepts (fallback)", 40,
@@ -273,13 +379,17 @@ Document:
 {sampled}
 ---
 Return ONLY valid JSON. No markdown fences."""
-        concepts_json = await hermes_client.chat(concept_prompt, max_tokens=4000)
+        concepts_json = "" if data else await hermes_client.chat(concept_prompt, max_tokens=4000)
         try:
+            if data:
+                raise StopIteration
             raw = concepts_json.strip()
             if raw.startswith("```"):
                 raw = re.sub(r"^```[a-z]*\n?", "", raw)
                 raw = re.sub(r"\n?```$", "", raw)
             data = json.loads(raw)
+        except StopIteration:
+            pass                                  # already read in parts
         except json.JSONDecodeError:
             m = re.search(r'\{[\s\S]+\}', concepts_json)
             data = json.loads(m.group()) if m else _fallback_concepts(text, filename)

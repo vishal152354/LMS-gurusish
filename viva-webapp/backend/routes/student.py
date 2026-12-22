@@ -384,6 +384,7 @@ async def my_tests(roll_number: str):
     Each test reports whether the student has already attempted it (a marks row
     exists) along with their score, so the UI can lock completed tests.
     """
+    from .professor import song_config_of
     roll = roll_number.strip().upper()
     conn = get_conn()
     rows = conn.execute(
@@ -416,12 +417,14 @@ async def my_tests(roll_number: str):
             "title":         e["title"] or "Viva Examination",
             "upload_id":     e["upload_id"],
             "filename":      ("Voice assessment · Gurusish Music Platform" if e["mode"] == "voice"
+                              else "Song recording" if e["mode"] == "song"
                               else content_library.content_names(conn, e) or e["upload_id"]),
-            "ready":         True if e["mode"] == "voice" else (bool(upload["okf_ready"]) if upload else False),
+            "ready":         True if e["mode"] in ("voice", "song") else (bool(upload["okf_ready"]) if upload else False),
             "num_questions": n_q,
             "max_marks":     _max_marks(e),
-            "mode":          e["mode"] if e["mode"] in ("guided", "unguided", "voice") else "unguided",
+            "mode":          e["mode"] if e["mode"] in ("guided", "unguided", "voice", "song") else "unguided",
             "voice":         _voice_settings(e) if e["mode"] == "voice" else None,
+            "song":          song_config_of(e),
             "attempted":     mark is not None,
             "score":         mark["total"] if mark else None,
             "grade":         mark["grade"] if mark else None,

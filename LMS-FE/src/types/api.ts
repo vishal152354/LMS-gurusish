@@ -8,7 +8,8 @@ export interface JoinResponse {
 }
 
 /** unguided: answers only at the end (exam). guided: flashcards first, answer after every question. */
-export type TestMode = 'guided' | 'unguided' | 'voice'   // voice: singing on the Gurusish Music Platform, scored out of 100
+/** voice: singing on the Gurusish Music Platform. song: recorded in the music recorder. Both are scored out of 100. */
+export type TestMode = 'guided' | 'unguided' | 'voice' | 'song'
 
 /** A study card shown before a guided test. */
 export interface TestFlashcard {
@@ -39,6 +40,7 @@ export interface StudentTest {
   grade: string | null
   certificate?: boolean      // a course-completion certificate is available to download
   voice?: VoiceSettings | null   // voice assessment: the teacher's Voice Practice settings
+  song?: SongSettings | null     // song recording: what to sing
 }
 
 export interface Flashcard {
@@ -187,6 +189,7 @@ export interface PipelineStatus {
 export interface EventSummary {
   mode?: TestMode
   voice?: VoiceSettings | null
+  song?: SongSettings | null
   event_id: string
   title: string
   upload_id: string
@@ -248,6 +251,7 @@ export interface EventDetail {
 
 export interface CreateEventInput {
   voice?: VoiceSettingsInput
+  song?: SongSettings
   upload_ids?: string[]
   mode: TestMode
   title: string
@@ -334,6 +338,34 @@ export interface VoiceResult {
   certificate: boolean
 }
 
+// ── Song recordings (sung on camera in the music recorder) ──
+export interface SongSettings { song: string; instructions: string }
+export interface SongDetails {
+  song: string
+  score: number
+  auto_score: number
+  duration_sec: number
+  face_ok_percent: number | null
+  snapshot_ok: boolean
+  notes: number
+  in_tune_percent: number
+  average_cents_off: number
+  singing_seconds: number
+  teacher_marked: boolean
+  comment: string
+}
+export interface SongResult {
+  event_id: string
+  title: string
+  teacher_name: string
+  score: number
+  max_marks: number
+  grade: string
+  completed_at: string | null
+  song: SongDetails
+  certificate: boolean
+}
+
 export interface AnswerBreakdown {
   correct: number
   wrong: number
@@ -342,6 +374,7 @@ export interface AnswerBreakdown {
     number: number; type?: QuestionType; question: string; chosen: string | null; correct_option: string
     is_correct: boolean; marks_awarded?: number; max_marks?: number; pairs?: MatchPair[] | null
     voice?: VoiceDetails | null
+    song?: SongDetails | null
   }[] | null
 }
 

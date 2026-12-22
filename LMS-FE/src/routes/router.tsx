@@ -12,6 +12,8 @@ const TestsPage = lazy(() => import('@/features/student/TestsPage'))
 const TakeTestPage = lazy(() => import('@/features/student/TakeTestPage'))
 const StudentCertificatePage = lazy(() => import('@/features/student/CertificatePage'))
 const VoiceResultPage = lazy(() => import('@/features/student/VoiceResultPage'))
+const SongTestPage = lazy(() => import('@/features/student/SongTestPage'))
+const SongResultPage = lazy(() => import('@/features/student/SongResultPage'))
 const ResultPage = lazy(() => import('@/features/student/ResultPage'))
 const GymActivityPage = lazy(() => import('@/features/student/GymActivityPage'))
 const ContentPage = lazy(() => import('@/features/professor/ContentPage'))
@@ -52,9 +54,12 @@ export const router = createBrowserRouter([
           { path: 'test/:eventId', element: s(<TakeTestPage />) },
           { path: 'result/:eventId', element: s(<ResultPage />) },
           { path: 'voice-result/:eventId', element: s(<VoiceResultPage />) },
+          { path: 'song-result/:eventId', element: s(<SongResultPage />) },
           { path: 'gym', element: s(<GymActivityPage />) },
         ],
       },
+      // the music recorder has its own full page
+      { path: '/student/song/:eventId', element: s(<SongTestPage />) },
       // full-page, printable (no dashboard chrome)
       { path: '/student/certificate/:eventId', element: s(<StudentCertificatePage />) },
     ],

@@ -34,10 +34,10 @@ export default function TestResultsPage() {
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">{test.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge><Presentation className="size-3" />{test.teacher_name}</Badge>
-            <Badge><FileText className="size-3" />{test.content_name}</Badge>
+            <Badge><FileText className="size-3" />{test.mode === 'song' ? 'Song recording' : test.mode === 'voice' ? 'Voice assessment' : test.content_name}</Badge>
             <Badge><CalendarDays className="size-3" />{moment(test.event_date).format('D MMM YYYY')}</Badge>
             <Badge variant="accent">
-              {test.num_questions} questions · {test.total_marks} marks
+              {test.mode === 'song' || test.mode === 'voice' ? `Out of ${test.total_marks}` : `${test.num_questions} questions · ${test.total_marks} marks`}
             </Badge>
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">

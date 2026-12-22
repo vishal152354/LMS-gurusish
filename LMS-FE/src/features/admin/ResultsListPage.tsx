@@ -25,7 +25,7 @@ export default function ResultsListPage() {
   const [tests, setTests] = useState<AdminTest[] | null>(null)
   const [query, setQuery] = useState('')
   const [teacher, setTeacher] = useState(ALL)
-  const [category, setCategory] = useState<'all' | 'written' | 'voice'>('all')
+  const [category, setCategory] = useState<'all' | 'written' | 'voice' | 'song'>('all')
   const { schoolId, allSchools, every } = useAdminScope()
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function ResultsListPage() {
     const q = query.trim().toLowerCase()
     return (tests ?? []).filter((t) =>
       (teacher === ALL || t.teacher_name === teacher) &&
-      (category === 'all' || (category === 'voice') === (t.mode === 'voice')) &&
+      (category === 'all' || category === (t.mode === 'voice' || t.mode === 'song' ? t.mode : 'written')) &&
       (!q || t.title.toLowerCase().includes(q) || t.content_name.toLowerCase().includes(q)
         || (t.school_name ?? '').toLowerCase().includes(q)))
   }, [tests, query, teacher, category])
@@ -66,6 +66,7 @@ export default function ResultsListPage() {
             <SelectItem value="all">All categories</SelectItem>
             <SelectItem value="written">Written tests</SelectItem>
             <SelectItem value="voice">Voice assessments</SelectItem>
+            <SelectItem value="song">Song recordings</SelectItem>
           </SelectContent>
         </Select>
         <Select value={teacher} onValueChange={setTeacher}>
@@ -147,7 +148,7 @@ export default function ResultsListPage() {
                 <TableRow key={t.event_id} className="group">
                   <TableCell>
                     <Link to={t.event_id} className="font-semibold text-accent hover:underline underline-offset-4">{t.title}</Link>
-                    <div className="max-w-64 truncate text-xs text-muted-foreground">{t.mode === 'voice' ? 'Voice assessment · Gurusish Music Platform' : `${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Guided' : 'Unguided'}`}</div>
+                    <div className="max-w-64 truncate text-xs text-muted-foreground">{t.mode === 'voice' ? 'Voice assessment · Gurusish Music Platform' : t.mode === 'song' ? 'Song recording' : `${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Guided' : 'Unguided'}`}</div>
                   </TableCell>
                   <TableCell>
                     {t.teacher_name}

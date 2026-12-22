@@ -32,6 +32,11 @@ export default function ResultsPage() {
       <EventPicker events={events} value={eventId} onChange={select} />
       {eventId && (
         <ResultsBoard eventId={eventId} fetchResults={professorApi.results} exportHref={professorApi.exportUrl(eventId, token)}
+          songTools={(r, reload) => ({
+            audioUrl: professorApi.songFileUrl(eventId, r.roll_number, 'audio', token),
+            faceUrl: professorApi.songFileUrl(eventId, r.roll_number, 'face', token),
+            save: async (score, comment) => { await professorApi.songScore(eventId, r.roll_number, score, comment); await reload() },
+          })}
           onLoaded={(rows) => setHasRows(rows.length > 0)}
           actions={certs?.enabled ? (
             <Button variant="outline" size="sm" asChild>

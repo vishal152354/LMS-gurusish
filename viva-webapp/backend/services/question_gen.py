@@ -18,7 +18,7 @@ _log = logging.getLogger("question_gen")
 TYPES = ("mcq", "fill_blank", "match")
 BATCH_SIZE = {"mcq": 5, "fill_blank": 5, "match": 2}
 MAX_PARALLEL = 4            # OpenRouter free tier allows 20 requests/minute
-SOURCE_CHARS = 12000        # source text sent with each batch (split across the chosen content items)
+SOURCE_CHARS = 12000        # source text sent with each batch: the notes on its own concepts first
 BLANK = "____"
 
 SYSTEM = (
@@ -261,6 +261,26 @@ def _focus_groups(graph: dict, k: int) -> list[list[str]]:
     return groups
 
 
+def _source_for(source: str, focus: list, seed: int) -> str:
+    """The part of the notes one batch works from: all of them if they fit, else the notes on its
+    own concepts, topped up with others (different ones for each batch)."""
+    if len(source) <= SOURCE_CHARS:
+        return source
+    notes = [n.strip() for n in re.split(r"\n+(?=# |=== )", source) if n.strip()]
+    if len(notes) < 2:
+        return source[:SOURCE_CHARS]
+    want = {_norm(t) for t in focus}
+    mine = [i for i, n in enumerate(notes) if _norm(_clean(n.split("\n", 1)[0].lstrip("# "))) in want]
+    start = (seed * 7) % len(notes)
+    rest = [i for i in [*range(start, len(notes)), *range(start)] if i not in mine]
+    picked, room = [], SOURCE_CHARS
+    for i in mine + rest:
+        if len(notes[i]) + 2 <= room:
+            picked.append(i)
+            room -= len(notes[i]) + 2
+    return "\n\n".join(notes[i] for i in sorted(picked)) or source[:SOURCE_CHARS]
+
+
 async def generate_paper(client, graph: dict, summary: str, counts: dict, on_progress=None,
                          avoid: list | None = None, stats: dict | None = None) -> list:
     """Generate the paper. `counts` = {"mcq": n, "fill_blank": n, "match": n}.
@@ -269,7 +289,7 @@ async def generate_paper(client, graph: dict, summary: str, counts: dict, on_pro
     on the same content) are steered away from and only reused if the paper would otherwise
     come up short."""
     counts = {t: max(0, int(counts.get(t, 0) or 0)) for t in TYPES}
-    source = (summary or json.dumps(graph or {}))[:SOURCE_CHARS]
+    source = summary or json.dumps(graph or {})
 
     batches = []                              # (type, size)
     for t in TYPES:
@@ -307,7 +327,7 @@ async def generate_paper(client, graph: dict, summary: str, counts: dict, on_pro
         hint = f"Focus on these concepts where possible: {'; '.join(focus)}.\n" if focus else ""
         ask = size + 1                        # one spare, so a rejected question doesn't leave the paper short
         msg = (INSTRUCTIONS[qtype].format(n=ask) + "\n" + hint + already_asked(list(asked)) +
-               f"Return ONLY a JSON array of exactly {ask} objects.\n\nSOURCE:\n{source}")
+               f"Return ONLY a JSON array of exactly {ask} objects.\n\nSOURCE:\n{_source_for(source, focus, i)}")
         max_tokens = 400 * ask + 300
         got = []
         for attempt in range(2):

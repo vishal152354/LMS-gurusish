@@ -1,5 +1,5 @@
 import { http } from './http'
-import type { AnswerInput, CertificateBatch, VoiceResult, AnswerResponse, FinalResult, FlashcardDeck, JoinResponse, SaveAnswerInput, SaveAnswerResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
+import type { AnswerInput, CertificateBatch, VoiceResult, SongDetails, SongResult, AnswerResponse, FinalResult, FlashcardDeck, JoinResponse, SaveAnswerInput, SaveAnswerResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
 
 /** One Music Gym practice session reported by the Gurusish Music Platform. */
 export interface GymActivity {
@@ -41,6 +41,20 @@ export const studentApi = {
     http.post<{ token: string; expires_in_hours: number }>('/student/voice/start', { event_id, roll_number }).then((r) => r.data),
   voiceResult: (event_id: string, roll_number: string) =>
     http.get<VoiceResult>(`/student/voice/result/${encodeURIComponent(event_id)}`, { params: { roll_number } }).then((r) => r.data),
+  songResult: (event_id: string, roll_number: string) =>
+    http.get<SongResult>(`/student/song/result/${encodeURIComponent(event_id)}`, { params: { roll_number } }).then((r) => r.data),
+  /** Send a song recording; it is scored right away. One recording per test. */
+  songSubmit: (r: { event_id: string; roll_number: string; durationS: number; faceChecks: number; faceOkChecks: number; audio: Blob; face: Blob }) => {
+    const fd = new FormData()
+    fd.append('event_id', r.event_id)
+    fd.append('roll_number', r.roll_number)
+    fd.append('duration_s', String(r.durationS))
+    fd.append('face_checks', String(r.faceChecks))
+    fd.append('face_ok_checks', String(r.faceOkChecks))
+    fd.append('audio', r.audio, 'audio.wav')
+    fd.append('face', r.face, 'face.jpg')
+    return http.post<{ score: number; max_marks: number; grade: string; song: SongDetails }>('/student/song/submit', fd, { timeout: 300_000 }).then((x) => x.data)
+  },
   myTests: (roll_number: string) =>
     http.get<{ tests: StudentTest[] }>('/student/my-tests', { params: { roll_number, t: Date.now() } }).then((r) => r.data.tests),
 

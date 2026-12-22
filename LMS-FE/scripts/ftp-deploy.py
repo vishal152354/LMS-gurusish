@@ -2,7 +2,7 @@
 """
 Upload the built frontend (LMS-FE/dist) to an FTP folder, e.g. Hostinger's public_html/vishal.
 
-    npx vite build --mode gurusish
+    scripts/build-live.sh          (Pariksha, with the Music Gym in dist/gym)
     python3 scripts/ftp-deploy.py --host ftp.gurusish.in --user <ftp username> --dir /
 
 The password is asked for in the terminal (never stored or passed on the command line).
@@ -13,6 +13,8 @@ import argparse, ftplib, getpass, os, sys
 from pathlib import Path
 
 DIST = Path(__file__).resolve().parent.parent / "dist"
+# Same name and size = already uploaded: hashed build files, and the gym's sounds and pictures
+UNCHANGING = ("assets/", "gym/assets/", "gym/Audio/", "gym/Backgrounds/")
 
 
 def connect(host: str, port: int, user: str, password: str) -> ftplib.FTP:
@@ -51,9 +53,10 @@ def main():
     args = ap.parse_args()
 
     if not (DIST / "index.html").exists():
-        sys.exit("dist/index.html not found. Build first: npx vite build --mode gurusish")
+        sys.exit("dist/index.html not found. Build first: scripts/build-live.sh")
     files = sorted(p for p in DIST.rglob("*") if p.is_file())
-    files.sort(key=lambda p: p.name == "index.html")     # index.html last
+    # index.html files last, and Pariksha's after the gym's: its buttons lead there
+    files.sort(key=lambda p: (p.name == "index.html", p == DIST / "index.html"))
 
     for attempt in range(3):
         password = getpass.getpass(f"FTP password for {args.user}: ")
@@ -95,7 +98,7 @@ def main():
         local = p.stat().st_size
         if remote_size(path) != local:
             return False
-        if p.relative_to(DIST).as_posix().startswith("assets/"):
+        if p.relative_to(DIST).as_posix().startswith(UNCHANGING):
             return True
         buf = bytearray()
         try:
@@ -112,7 +115,7 @@ def main():
         local = p.stat().st_size
         # Built assets have a content hash in their name: same name and size means already uploaded.
         # index.html and .htaccess always go up (they point visitors at the new version).
-        if rel.startswith("assets/") and remote_size(target) == local:
+        if rel.startswith(UNCHANGING) and remote_size(target) == local:
             skipped += 1
             continue
         parts = rel.split("/")

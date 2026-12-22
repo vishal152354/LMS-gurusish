@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Award, BookOpen, CheckCircle2, Dumbbell, ExternalLink, Headphones, Mic, Clock, FileText, GraduationCap, Maximize, Music, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, Disc3, Dumbbell, ExternalLink, Headphones, Mic, Clock, FileText, GraduationCap, Maximize, Music, RefreshCw, ShieldAlert, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -114,9 +114,15 @@ export default function TestsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Start “{confirm?.title}”?</DialogTitle>
-            <DialogDescription>{confirm?.mode === 'voice' ? 'Voice assessment · scored out of 100' : `${confirm?.num_questions} questions · ${confirm?.max_marks} marks`}</DialogDescription>
+            <DialogDescription>{confirm?.mode === 'voice' ? 'Voice assessment · scored out of 100' : confirm?.mode === 'song' ? 'Song recording · scored out of 100' : `${confirm?.num_questions} questions · ${confirm?.max_marks} marks`}</DialogDescription>
           </DialogHeader>
-          {confirm?.mode === 'voice' ? (
+          {confirm?.mode === 'song' ? (
+            <ul className="flex flex-col gap-3 text-sm">
+              {confirm.song?.song && <li className="flex gap-3"><Music className="mt-0.5 size-4 shrink-0 text-accent" /><span>Sing <strong>{confirm.song.song}</strong>.</span></li>}
+              <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>Allow the <strong>camera and microphone</strong>. Keep your whole face in view, and sing without music playing from a speaker.</span></li>
+              <li className="flex gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-accent" /><span>Sing for at least 15 seconds (up to 10 minutes). Pressing <strong>Stop</strong> sends it: you get <strong>one recording</strong>.</span></li>
+            </ul>
+          ) : confirm?.mode === 'voice' ? (
             <ul className="flex flex-col gap-3 text-sm">
               <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>You’ll go straight to <strong>Voice Practice</strong> on the Gurusish Music Platform. Your teacher has already set the raga, note, key and tempo — just press <strong>Start Practice</strong> and sing.</span></li>
               <li className="flex gap-3"><Headphones className="mt-0.5 size-4 shrink-0 text-accent" /><span>Use <strong>headphones</strong>, so the flute doesn’t reach the microphone and inflate your score.</span></li>
@@ -139,11 +145,12 @@ export default function TestsPage() {
               onClick={() => {
                 if (!confirm) return
                 if (confirm.mode === 'voice') return startVoice(confirm)
+                if (confirm.mode === 'song') return navigate(`/student/song/${confirm.event_id}`)
                 if (!confirm.ready) return toast.error('This test is still being prepared.')
                 navigate(`/student/test/${confirm.event_id}?upload=${encodeURIComponent(confirm.upload_id)}`, { state: { test: confirm } })
               }}
             >
-              {confirm?.mode === 'voice' ? 'Go to the Music Platform' : 'I’m ready — start'}
+              {confirm?.mode === 'voice' ? 'Go to the Music Platform' : confirm?.mode === 'song' ? 'Open the recorder' : 'I’m ready — start'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -166,7 +173,12 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
             : <Badge variant="warning">Preparing</Badge>}
         </div>
         <div className="flex gap-5 text-sm text-muted-foreground tabular">
-          {test.mode === 'voice' ? (
+          {test.mode === 'song' ? (
+            <span className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1 font-semibold text-accent"><Disc3 className="size-4" />Song recording · out of {test.max_marks}</span>
+              {test.song?.song && <span className="text-xs">{test.song.song}</span>}
+            </span>
+          ) : test.mode === 'voice' ? (
             <span className="flex flex-col gap-0.5">
               <span className="flex items-center gap-1 font-semibold text-accent"><Mic className="size-4" />Voice assessment · out of {test.max_marks}</span>
               {test.voice && <span className="text-xs">{test.voice.raga_name} · middle note {test.voice.middle_note} · key {test.voice.key} · {test.voice.program === 'none' ? `${test.voice.bpm} BPM` : test.voice.program_name}</span>}
@@ -193,13 +205,14 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
                 )}
                 <Button asChild variant="outline" size="sm">
                   <Link to={test.mode === 'voice' ? `/student/voice-result/${test.event_id}`
+                    : test.mode === 'song' ? `/student/song-result/${test.event_id}`
                     : `/student/result/${test.event_id}?upload=${encodeURIComponent(test.upload_id)}`}>View result</Link>
                 </Button>
               </div>
             </>
           ) : (
             <Button className="w-full" onClick={onStart} disabled={!test.ready}>
-              {test.mode === 'voice' ? <><Mic />Start voice assessment</> : test.ready ? 'Start test' : 'Being prepared…'}
+              {test.mode === 'voice' ? <><Mic />Start voice assessment</> : test.mode === 'song' ? <><Disc3 />Record your song</> : test.ready ? 'Start test' : 'Being prepared…'}
             </Button>
           )}
         </div>

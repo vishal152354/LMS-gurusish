@@ -86,7 +86,7 @@ function CertificateSheet({ batch, cert, showScore }: { batch: CertificateBatch;
       <div className="cert-sheet">
         <div className="cert-frame">
           <header className="cert-head">
-            <img src={`${import.meta.env.BASE_URL}gurusish-logo.svg`} alt="" className="cert-logo" />
+            <img src={`${import.meta.env.BASE_URL}gurusish-logo-mark.png`} alt="" className="cert-logo" />
             <div>
               <div className="cert-school">{batch.school_name}</div>
               {batch.school_city && <div className="cert-city">{batch.school_city}</div>}

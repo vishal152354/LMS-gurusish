@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 import { ArrowLeft, CameraOff, CheckCircle2, Download, Mic, RotateCcw, Square, TriangleAlert } from 'lucide-react'
 import { Brand } from '@/components/Brand'
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { apiError } from '@/services/http'
 import { recorderApi, type FaceCheck, type SavedRecording } from '@/services/recorderApi'
+import { studentApi } from '@/services/studentApi'
 import { toWav } from './wav'
 
 const CHECK_EVERY_MS = 600
@@ -18,6 +20,8 @@ const MAX_SECONDS = 10 * 60
 
 type Phase = 'live' | 'recording' | 'saving' | 'done'
 interface Singer { name: string; roll: string; song: string }
+/** Set when the recorder is used for a song recording test. */
+export interface SongAssignment extends Singer { eventId: string; title: string; instructions: string }
 interface Result { saved: SavedRecording; audioUrl: string; faceUrl: string }
 
 /** Turn the backend's shouted warnings into a calmer sentence. */
@@ -41,8 +45,10 @@ function grab(video: HTMLVideoElement, width: number, quality: number): Promise<
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
 }
 
-export default function MusicRecorderPage() {
-  const initial = (useLocation().state as Partial<Singer> | null) ?? {}
+export default function MusicRecorderPage({ assignment }: { assignment?: SongAssignment } = {}) {
+  const navigate = useNavigate()
+  const state = useLocation().state as Partial<Singer> | null
+  const initial = assignment ?? state ?? {}
   const [singer, setSinger] = useState<Singer>({ name: initial.name ?? '', roll: initial.roll ?? '', song: initial.song ?? '' })
   const [phase, setPhase] = useState<Phase>('live')
   const [camError, setCamError] = useState('')
@@ -50,6 +56,7 @@ export default function MusicRecorderPage() {
   const [elapsed, setElapsed] = useState(0)
   const [okShare, setOkShare] = useState<{ ok: number; all: number }>({ ok: 0, all: 0 })
   const [result, setResult] = useState<Result | null>(null)
+  const [unsent, setUnsent] = useState<(() => void) | null>(null)   // sends the kept recording again
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -155,6 +162,7 @@ export default function MusicRecorderPage() {
     countsRef.current = { ok: 0, all: 0 }
     setOkShare({ ok: 0, all: 0 })
     setElapsed(0)
+    setUnsent(null)
     startedRef.current = performance.now()
     rec.start(1000)
     setPhase('recording')
@@ -175,6 +183,13 @@ export default function MusicRecorderPage() {
       const face = video ? await grab(video, 1280, 0.92) : null
       if (!face) throw new Error('Could not take the face snapshot')
       const audio = await toWav(new Blob(chunksRef.current, { type: mimeType }))
+      if (assignment) {
+        await send(assignment.eventId, {
+          event_id: assignment.eventId, roll_number: assignment.roll, durationS,
+          faceChecks: countsRef.current.all, faceOkChecks: countsRef.current.ok, audio, face,
+        })
+        return
+      }
       const saved = await recorderApi.save({
         name: singer.name.trim(), roll: singer.roll.trim(), song: singer.song.trim(), durationS,
         faceChecks: countsRef.current.all, faceOkChecks: countsRef.current.ok, audio, face,
@@ -183,7 +198,23 @@ export default function MusicRecorderPage() {
       setPhase('done')
       toast.success('Recording saved')
     } catch (e) {
-      toast.error('Could not save the recording', { description: apiError(e) })
+      toast.error(assignment ? 'Your recording wasn’t sent' : 'Could not save the recording', { description: apiError(e) })
+      setPhase('live')
+    }
+  }
+
+  /** Send a test recording. If the connection drops, keep it so the student needn't sing again. */
+  async function send(eventId: string, recording: Parameters<typeof studentApi.songSubmit>[0]) {
+    setPhase('saving')
+    setUnsent(null)
+    try {
+      const r = await studentApi.songSubmit(recording)
+      toast.success('Recording sent to your teacher', { description: `Your score: ${r.score} / ${r.max_marks}` })
+      navigate(`/student/song-result/${eventId}`, { replace: true })
+    } catch (e) {
+      const status = isAxiosError(e) ? e.response?.status : undefined
+      if (!status || status >= 500) setUnsent(() => () => void send(eventId, recording))
+      toast.error('Your recording wasn’t sent', { description: apiError(e) })
       setPhase('live')
     }
   }
@@ -208,9 +239,9 @@ export default function MusicRecorderPage() {
     <div className="flex min-h-screen flex-col">
       <header className="brand-bar shadow-[0_6px_20px_rgb(90_79_192/0.25)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 lg:px-8">
-          <Brand subtitle="Music recorder" />
+          <Brand subtitle={assignment ? 'Song recording test' : 'Music recorder'} />
           <Button asChild variant="ghost" size="sm" className="text-white/90 hover:bg-white/15 hover:text-white">
-            <Link to="/?role=recorder"><ArrowLeft />Back</Link>
+            <Link to={assignment ? '/student' : '/'}><ArrowLeft />Back</Link>
           </Button>
         </div>
       </header>
@@ -271,7 +302,7 @@ export default function MusicRecorderPage() {
                   </div>
                 )}
                 {phase === 'saving' && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold text-white">Saving the recording…</div>
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold text-white">{assignment ? 'Sending and scoring your recording…' : 'Saving the recording…'}</div>
                 )}
               </div>
               <div role="status" aria-live="polite"
@@ -289,35 +320,43 @@ export default function MusicRecorderPage() {
           <Card>
             <CardContent className="flex flex-col gap-4 p-6">
               <div>
-                <h2 className="font-display text-lg font-bold">Song assessment</h2>
+                <h2 className="font-display text-lg font-bold">{assignment?.title ?? 'Song assessment'}</h2>
+                {assignment?.instructions && <p className="mt-1 text-sm font-semibold">{assignment.instructions}</p>}
                 <p className="mt-1 text-sm text-muted-foreground">
                   Sing with your whole face in view — one person, both eyes visible, centred in the frame. Your voice is recorded; the camera only checks your face and takes one snapshot at the end.
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="rec-name">Singer’s name</Label>
-                <Input id="rec-name" value={singer.name} maxLength={80} disabled={phase !== 'live'}
+                <Input id="rec-name" value={singer.name} maxLength={80} disabled={!!assignment || phase !== 'live'}
                   onChange={(e) => setSinger((s) => ({ ...s, name: e.target.value }))} placeholder="Full name" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="rec-roll">Roll number <span className="font-normal text-subtle-foreground">(optional)</span></Label>
-                  <Input id="rec-roll" value={singer.roll} maxLength={32} disabled={phase !== 'live'}
+                  <Label htmlFor="rec-roll">Roll number{!assignment && <span className="font-normal text-subtle-foreground"> (optional)</span>}</Label>
+                  <Input id="rec-roll" value={singer.roll} maxLength={32} disabled={!!assignment || phase !== 'live'}
                     onChange={(e) => setSinger((s) => ({ ...s, roll: e.target.value }))} />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="rec-song">Song <span className="font-normal text-subtle-foreground">(optional)</span></Label>
-                  <Input id="rec-song" value={singer.song} maxLength={120} disabled={phase !== 'live'}
+                  <Label htmlFor="rec-song">Song{!assignment && <span className="font-normal text-subtle-foreground"> (optional)</span>}</Label>
+                  <Input id="rec-song" value={singer.song} maxLength={120} disabled={!!assignment || phase !== 'live'}
+                    placeholder={assignment ? 'Your choice' : undefined}
                     onChange={(e) => setSinger((s) => ({ ...s, song: e.target.value }))} />
                 </div>
               </div>
+              {phase === 'live' && unsent && (
+                <div className="flex flex-col gap-2 rounded-lg bg-warning-soft p-3 text-sm">
+                  <p>Your recording is still here. Stay on this page, check your internet and send it again.</p>
+                  <Button onClick={unsent}><RotateCcw />Send again</Button>
+                </div>
+              )}
               {phase === 'live' && (
                 <Button size="lg" onClick={start} disabled={!ready}><Mic />Start recording</Button>
               )}
               {recording && (
-                <Button size="lg" variant="destructive" onClick={stop}><Square />Stop recording · {clock(elapsed)}</Button>
+                <Button size="lg" variant="destructive" onClick={stop}><Square />{assignment ? 'Stop and send' : 'Stop recording'} · {clock(elapsed)}</Button>
               )}
-              {phase === 'saving' && <Button size="lg" loading disabled>Saving…</Button>}
+              {phase === 'saving' && <Button size="lg" loading disabled>{assignment ? 'Sending…' : 'Saving…'}</Button>}
               {phase === 'done' && <Button size="lg" variant="outline" onClick={again}><RotateCcw />Record again</Button>}
             </CardContent>
           </Card>
@@ -343,7 +382,7 @@ export default function MusicRecorderPage() {
               </CardContent>
             </Card>
           )}
-          <p className="text-center text-xs text-subtle-foreground">Up to 10 minutes per recording. Saved as a WAV file with a face snapshot.</p>
+          <p className="text-center text-xs text-subtle-foreground">{assignment ? 'You can send one recording. Your teacher can listen to it and sees the face snapshot.' : 'Up to 10 minutes per recording. Saved as a WAV file with a face snapshot.'}</p>
         </aside>
       </main>
     </div>

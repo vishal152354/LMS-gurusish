@@ -2,16 +2,15 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { BarChart3, BookOpenCheck, Hand, Mic, ShieldCheck } from 'lucide-react'
+import { BarChart3, BookOpenCheck, Hand, ShieldCheck } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Carousel, CarouselContent, CarouselDots, CarouselItem } from '@/components/ui/carousel'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTour } from '@/features/guide/guideContext'
 import { apiError } from '@/services/http'
 import { authApi } from '@/services/authApi'
@@ -31,19 +30,16 @@ const SLIDES = [
 ]
 
 export default function LoginPage() {
-  const [params, setParams] = useSearchParams()
-  // Two tabs only. Old ?role=teacher/admin/group/super links land on the shared sign-in.
-  const tab = params.get('role') === 'recorder' ? 'recorder' : 'pariksha'
   const { student, professor, admin } = useAppSelector((s) => s.auth)
   const loc = useLocation()
   const from = (loc.state as { from?: string })?.from
-  const signedIn = tab === 'pariksha' && (admin || professor || student)
+  const signedIn = admin || professor || student
   useTour('login', !signedIn)
 
   // Already signed in → go straight in
-  if (tab === 'pariksha' && admin) return <Navigate to={from?.startsWith('/admin') ? from : '/admin'} replace />
-  if (tab === 'pariksha' && professor) return <Navigate to={from?.startsWith('/teacher') ? from : '/teacher'} replace />
-  if (tab === 'pariksha' && student) return <Navigate to="/student" replace />
+  if (admin) return <Navigate to={from?.startsWith('/admin') ? from : '/admin'} replace />
+  if (professor) return <Navigate to={from?.startsWith('/teacher') ? from : '/teacher'} replace />
+  if (student) return <Navigate to="/student" replace />
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -78,17 +74,8 @@ export default function LoginPage() {
           <Card className="shadow-[0_20px_50px_rgb(108_93_211/0.15)]">
             <CardContent className="p-6 sm:p-8">
               <h2 className="text-center font-display text-2xl font-bold">Welcome!</h2>
-              <p className="mt-1 text-center text-sm text-muted-foreground">Choose how you’re using Pariksha today.</p>
-              <Tabs value={tab} onValueChange={(v) => setParams(v === 'recorder' ? { role: v } : {}, { replace: true })} className="mt-6">
-                <TabsList className="grid h-auto w-full grid-cols-2 gap-1" data-tour="login-role">
-                  <TabsTrigger value="pariksha" className="px-2"><BookOpenCheck />Pariksha</TabsTrigger>
-                  <TabsTrigger value="recorder" className="px-2"><Mic />Music recorder</TabsTrigger>
-                </TabsList>
-                <div data-tour="login-form">
-                  <TabsContent value="pariksha"><SignInForm /></TabsContent>
-                  <TabsContent value="recorder"><RecorderForm /></TabsContent>
-                </div>
-              </Tabs>
+              <p className="mt-1 text-center text-sm text-muted-foreground">Sign in to Pariksha.</p>
+              <div className="mt-6" data-tour="login-form"><SignInForm /></div>
             </CardContent>
           </Card>
           <p className="mt-6 text-center text-xs text-subtle-foreground">Data stays on your institution’s server.</p>
@@ -154,50 +141,3 @@ function SignInForm() {
     </Form>
   )
 }
-
-const recorderSchema = z.object({
-  name: z.string().trim().min(2, 'Enter the singer’s full name').max(80),
-  roll: z.string().trim().max(32, 'That roll number is too long'),
-  song: z.string().trim().max(120, 'That song name is too long'),
-})
-
-/** Standalone song assessment: no account needed, opens the recorder page. */
-function RecorderForm() {
-  const navigate = useNavigate()
-  const form = useForm<z.infer<typeof recorderSchema>>({ resolver: zodResolver(recorderSchema), defaultValues: { name: '', roll: '', song: '' } })
-
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit((v) => navigate('/recorder', { state: v }))} className="flex flex-col gap-4" noValidate>
-        <FormField control={form.control} name="name" render={({ field }) => (
-          <FormItem>
-            <FormLabel>Singer’s name</FormLabel>
-            <FormControl><Input autoComplete="name" {...field} /></FormControl>
-            <FormMessage />
-          </FormItem>
-        )} />
-        <div className="grid grid-cols-2 gap-3">
-          <FormField control={form.control} name="roll" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Roll number <span className="font-normal text-subtle-foreground">(optional)</span></FormLabel>
-              <FormControl><Input autoCapitalize="characters" {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="song" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Song <span className="font-normal text-subtle-foreground">(optional)</span></FormLabel>
-              <FormControl><Input {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </div>
-        <Button type="submit" size="lg" className="mt-2"><Mic />Open music recorder</Button>
-        <p className="text-center text-xs text-muted-foreground">
-          Song assessment — records your singing while checking your face is fully in view. No account needed.
-        </p>
-      </form>
-    </Form>
-  )
-}
-

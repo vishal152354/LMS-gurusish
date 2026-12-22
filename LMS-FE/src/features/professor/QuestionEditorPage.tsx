@@ -315,7 +315,7 @@ function FillFields({ q, onChange }: { q: EditableQuestion; onChange: (p: Partia
           <Button type="button" variant="outline" size="sm" onClick={insertBlank}>Insert blank</Button>
         </div>
         <textarea ref={ref} className={textareaCls} value={q.question} onChange={(e) => onChange({ question: e.target.value })}
-          placeholder={`e.g. A rheostat is used to vary the ${BLANK} in a circuit.`} />
+          placeholder={`e.g. The drone in a concert is played on the ${BLANK}.`} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -325,7 +325,7 @@ function FillFields({ q, onChange }: { q: EditableQuestion; onChange: (p: Partia
         </div>
         <div>
           <FieldLabel>Also accept <span className="font-normal text-subtle-foreground">(comma separated)</span></FieldLabel>
-          <Input value={alts} placeholder="e.g. 70%, seventy percent"
+          <Input value={alts} placeholder="e.g. tambura, tanpura"
             onChange={(e) => { setAlts(e.target.value); onChange({ alternatives: e.target.value.split(',').map((a) => a.trim()).filter(Boolean) }) }} />
         </div>
       </div>

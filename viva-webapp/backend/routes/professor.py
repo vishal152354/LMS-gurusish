@@ -200,13 +200,15 @@ def clean_voice_config(v: Optional[dict]) -> dict:
 
 def voice_config_of(e) -> Optional[dict]:
     """A voice assessment's settings; ones made before teachers chose settings use the defaults."""
+    if "mode" not in e.keys() or e["mode"] != "voice":
+        return None
     try:
         if "voice_config" in e.keys() and e["voice_config"]:
             c = e["voice_config"]
             return json.loads(c) if isinstance(c, str) else c
     except Exception:
         pass
-    return clean_voice_config({}) if "mode" in e.keys() and e["mode"] == "voice" else None
+    return clean_voice_config({})
 
 
 @router.get("/voice-options")
@@ -248,6 +250,48 @@ def _create_voice_event(prof: dict, req) -> dict:
             "total_marks": VOICE_MAX_MARKS, "mode": "voice", "voice": config, "reused_from_earlier": 0}
 
 
+def song_config_of(e) -> Optional[dict]:
+    """A song recording test's settings: the song to sing and the teacher's instructions."""
+    if "mode" not in e.keys() or e["mode"] != "song":
+        return None
+    try:
+        c = e["voice_config"]
+        c = json.loads(c) if isinstance(c, str) else c
+        return {"song": c.get("song", ""), "instructions": c.get("instructions", "")}
+    except Exception:
+        return {"song": "", "instructions": ""}
+
+
+def _create_song_event(prof: dict, req) -> dict:
+    """A song recording: students sing on camera in Pariksha's music recorder and are scored out of 100."""
+    title = (req.title or "").strip()
+    if len(title) < 2:
+        raise HTTPException(400, "Give the song recording test a title.")
+    given = req.song or {}
+    config = {"song": str(given.get("song") or "").strip()[:120],
+              "instructions": str(given.get("instructions") or "").strip()[:500]}
+    event_id = str(uuid.uuid4())
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute(
+        """INSERT INTO viva_events
+           (id,professor_id,upload_id,title,event_date,start_time,end_time,status,max_students,
+            num_questions,marks_per_question,questions_json,question_types,type_marks,total_marks,upload_ids,mode,created_at,voice_config)
+           VALUES (?,?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)""",
+        (event_id, prof["id"], "", title, req.event_date or now[:10], "", "", max(1, min(200, req.max_students)),
+         1, SONG_MAX_MARKS, None, json.dumps({"song": 1}), json.dumps({"song": SONG_MAX_MARKS}),
+         SONG_MAX_MARKS, json.dumps([]), "song", now, json.dumps(config)),
+    )
+    conn.commit()
+    conn.close()
+    return {"event_id": event_id, "num_questions": 1, "question_types": {"song": 1}, "requested": {"song": 1},
+            "marks_per_question": SONG_MAX_MARKS, "type_marks": {"song": SONG_MAX_MARKS},
+            "total_marks": SONG_MAX_MARKS, "mode": "song", "song": config, "reused_from_earlier": 0}
+
+
+SONG_MAX_MARKS = 100
+
+
 @router.get("/events/progress/{progress_id}")
 async def event_progress(progress_id: str, token: str):
     _auth(token)
@@ -275,6 +319,8 @@ class CreateEventRequest(BaseModel):
     mode:               str = "unguided"
     # mode "voice": the Voice Practice settings the student must sing with (see clean_voice_config)
     voice:              Optional[dict] = None
+    # mode "song": {"song": what to sing, "instructions": shown to the student}; both optional
+    song:               Optional[dict] = None
 
 
 @router.post("/events")
@@ -282,6 +328,8 @@ async def create_event(token: str, req: CreateEventRequest):
     prof = _auth(token)
     if (req.mode or "").strip().lower() == "voice":
         return _create_voice_event(prof, req)
+    if (req.mode or "").strip().lower() == "song":
+        return _create_song_event(prof, req)
 
     if req.question_types:
         counts = {t: max(0, min(30, int(req.question_types.get(t, 0) or 0))) for t in question_gen.TYPES}
@@ -315,10 +363,9 @@ async def create_event(token: str, req: CreateEventRequest):
         conn.close()
         raise HTTPException(400, f"Still processing: {', '.join(pending)}. Please wait until it's ready.")
 
-    # Merge the chosen items' knowledge graphs, and give each an equal share of the source text
+    # Merge the chosen items' knowledge graphs and notes (each batch of questions gets the notes it needs)
     from ..services.prep_service import _load_source_text
     graph, sources = {"nodes": [], "edges": []}, []
-    share = question_gen.SOURCE_CHARS // len(uploads)
     for u in uploads:
         g = None
         if u["graph_path"] and Path(u["graph_path"]).exists():
@@ -339,7 +386,7 @@ async def create_event(token: str, req: CreateEventRequest):
         text = (_load_source_text(dict(u)) or summary or "").strip()
         if text:
             title = u["display_name"] or u["filename"]
-            sources.append(f"=== {title} ===\n{text[:share]}" if len(uploads) > 1 else text[:share])
+            sources.append(f"=== {title} ===\n{text}" if len(uploads) > 1 else text)
     if not graph["nodes"]:
         conn.close()
         _set_event_progress(pid, "failed")
@@ -425,7 +472,8 @@ def _event_marks(e) -> tuple[dict, float]:
     return tm, total
 
 
-MODES = ("unguided", "guided", "voice")   # voice: singing assessment on the Gurusish Music Platform
+# voice: singing assessment on the Gurusish Music Platform. song: recorded in Pariksha's music recorder
+MODES = ("unguided", "guided", "voice", "song")
 
 
 def mode_of(e) -> str:
@@ -480,6 +528,7 @@ async def list_events(token: str):
             "total_marks":  _event_marks(e)[1],
             "mode":         mode_of(e),
             "voice":        voice_config_of(e),
+            "song":         song_config_of(e),
             "roster_count": roster_count,
             "completed":    done,
             "created_at":   e["created_at"],
@@ -980,6 +1029,7 @@ def event_results(event) -> dict:
                         "max_marks": q.get("max_marks"),
                         "pairs":    q.get("pairs"),
                         "voice":    q.get("voice"),
+                        "song":     q.get("song"),
                     } for q in qlog],
                 }
             elif isinstance(tot, (int, float)):
