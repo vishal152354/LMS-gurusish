@@ -82,7 +82,7 @@ export default function TestsPage() {
             <FileText className="size-8 text-subtle-foreground" />
             <h2 className="text-lg font-semibold">No tests assigned yet</h2>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Tests appear here once your teacher adds roll number <span className="font-semibold text-foreground tabular">{student.roll}</span> to an event roster.
+              Tests appear here once your teacher adds {student.roll.startsWith('LMS-') ? 'your LMS email or roll number' : 'roll number'} <span className="font-semibold text-foreground tabular">{student.roll}</span> to an event roster.
             </p>
           </CardContent>
         </Card>
@@ -124,7 +124,7 @@ export default function TestsPage() {
             </ul>
           ) : confirm?.mode === 'voice' ? (
             <ul className="flex flex-col gap-3 text-sm">
-              <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>You’ll go straight to <strong>Voice Practice</strong> on the Gurusish Music Platform. Your teacher has already set the raga, note, key and tempo — just press <strong>Start Practice</strong> and sing.</span></li>
+              <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-accent" /><span>You’ll go straight to <strong>Voice Practice</strong> on the Gurusish Music Platform. {confirm?.voice?.student_can_change?.length ? <>Your teacher has set up the exercise. You can change the settings marked green; the red ones are locked. Then press</> : <>Your teacher has already set the raga, note, key and tempo — just press</>} <strong>Start Practice</strong> and sing.</span></li>
               <li className="flex gap-3"><Headphones className="mt-0.5 size-4 shrink-0 text-accent" /><span>Use <strong>headphones</strong>, so the flute doesn’t reach the microphone and inflate your score.</span></li>
               <li className="flex gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-accent" /><span>When you finish, press <strong>Send score to Pariksha</strong>. You can send <strong>one score</strong>, and the link works for 24 hours.</span></li>
             </ul>
@@ -182,6 +182,7 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
             <span className="flex flex-col gap-0.5">
               <span className="flex items-center gap-1 font-semibold text-accent"><Mic className="size-4" />Voice assessment · out of {test.max_marks}</span>
               {test.voice && <span className="text-xs">{test.voice.raga_name} · middle note {test.voice.middle_note} · key {test.voice.key} · {test.voice.program === 'none' ? `${test.voice.bpm} BPM` : test.voice.program_name}</span>}
+              {!!test.voice?.student_can_change?.length && <span className="text-xs text-success-text">You can change some settings (shown in green).</span>}
             </span>
           ) : <>
             <span>{test.num_questions} questions</span>

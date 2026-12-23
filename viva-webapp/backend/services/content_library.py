@@ -232,3 +232,29 @@ def delete_upload(upload_id: str) -> dict:
         except Exception as e:
             log.error("Failed to delete graph files: %s", e)
     return {"ok": True}
+
+
+COURSE_BOOK = "Music Temple Coursebook"
+
+
+def add_course_book(conn, school_id: str):
+    """Give a new school its own copy of the course book. The caller commits."""
+    row = conn.execute("SELECT * FROM uploads WHERE is_library=TRUE AND okf_ready=TRUE AND display_name=? "
+                       "ORDER BY uploaded_at LIMIT 1", (COURSE_BOOK,)).fetchone()
+    if not row:
+        log.warning("No course book to give %s", school_id)
+        return
+    book = dict(row)
+    try:
+        new_id = f"{datetime.utcnow():%Y%m%d_%H%M%S}_{school_id}_{_safe(book['filename'])}"
+        up_dir, kg_dir = Path(book["upload_path"]).parent, Path(book["graph_path"]).parent
+        new_up, new_kg = up_dir.parent / new_id, kg_dir.parent / new_id
+        for src, dst in ((up_dir, new_up), (kg_dir, new_kg)):
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+        book.update(id=new_id, school_id=school_id, upload_path=str(new_up / Path(book["upload_path"]).name),
+                    graph_path=str(new_kg / Path(book["graph_path"]).name),
+                    okf_bundle_path=str(new_kg / Path(book["okf_bundle_path"]).relative_to(kg_dir)))
+    except (OSError, ValueError) as e:
+        log.warning("Course book not copied to %s: %s", school_id, e)
+        return
+    conn.execute(f"INSERT INTO uploads ({','.join(book)}) VALUES ({','.join('?' * len(book))})", tuple(book.values()))

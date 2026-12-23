@@ -20,7 +20,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Uploa
 from pydantic import BaseModel
 
 from ..database.db import get_conn, _hash
-from ..services import content_library
+from ..services import content_library, lms_login
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -139,6 +139,12 @@ def _profile(a: dict) -> dict:
             "group_id": a.get("group_id") if is_group(a) else None, "group_name": group}
 
 
+def _not_lms(conn, kind: str, account_id: str):
+    if lms_login.is_linked(conn, kind, account_id):
+        conn.close()
+        raise HTTPException(400, "This person signs in with their LMS login. Change the password in the LMS.")
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -150,6 +156,10 @@ async def admin_login(req: LoginRequest):
     conn.close()
     if not a or not hmac.compare_digest(a["password_hash"], _hash(req.password)):
         raise HTTPException(401, "Invalid username or password")
+    return login_result(a)
+
+
+def login_result(a) -> dict:
     return {"token": _make_token(a["id"], a["password_hash"]), **_profile(dict(a))}
 
 
@@ -560,6 +570,7 @@ async def reset_admin_password(admin_id: str, token: str, req: PasswordReset):
     _admin_in_scope(a, admin_id)
     _check_password(req.password)
     conn = get_conn()
+    _not_lms(conn, "admin", admin_id)
     conn.execute("UPDATE admins SET password_hash=? WHERE id=?", (_hash(req.password), admin_id))
     conn.commit()
     conn.close()
@@ -684,6 +695,7 @@ async def reset_teacher_password(teacher_id: str, token: str, req: PasswordReset
     _check_school(a, _teacher_school(teacher_id))
     _check_password(req.password)
     conn = get_conn()
+    _not_lms(conn, "teacher", teacher_id)
     conn.execute("UPDATE professors SET password_hash=? WHERE id=?", (_hash(req.password), teacher_id))
     conn.commit()
     conn.close()

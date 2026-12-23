@@ -45,7 +45,7 @@ export default function RosterPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Roster" description="Assign students to a test by uploading a CSV of roll numbers." />
+      <PageHeader title="Roster" description="Assign students to a test by uploading a CSV of roll numbers or LMS emails." />
       <EventPicker events={events} value={eventId} onChange={select} />
 
       {events?.length === 0 && <p className="mt-8 text-sm text-muted-foreground">Create an event first, then add its roster here.</p>}
@@ -53,7 +53,7 @@ export default function RosterPage() {
       {eventId && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
           <div className="flex flex-col gap-4">
-            <FileDropzone accept=".csv" hint="CSV with a roll_number column" disabled={uploading} onFile={upload} tour="roster-drop" />
+            <FileDropzone accept=".csv" hint="CSV with a roll_number or email column" disabled={uploading} onFile={upload} tour="roster-drop" />
             {warning && (
               <div className="flex gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning-text">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" /><p>{warning}</p>
@@ -63,6 +63,9 @@ export default function RosterPage() {
               <CardContent className="p-5 text-sm">
                 <p className="flex items-center gap-2 font-semibold"><FileSpreadsheet className="size-4 text-accent" />Expected format</p>
                 <pre className="mt-3 rounded-md border border-border bg-muted p-3 font-mono text-xs leading-relaxed text-muted-foreground">roll_number,name,email{'\n'}CS2023001,Asha R,asha@college.edu{'\n'}CS2023002,Rahul K,</pre>
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  For students who use the Gurusish LMS, put their LMS email in the <span className="font-semibold text-foreground">roll_number</span> column. They can be added before their first sign-in.
+                </p>
                 <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                   <span className="font-semibold text-foreground">name</span> and <span className="font-semibold text-foreground">email</span> are optional; email sends an invite.
                   Format the roll number column as <span className="font-semibold text-foreground">Text</span> in Excel — long numbers otherwise become 7.15E+11 and those rows are skipped.

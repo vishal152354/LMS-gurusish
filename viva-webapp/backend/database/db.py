@@ -457,6 +457,17 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS active_sessions (
         session_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at DATETIME)""")
 
+    conn.executescript("""CREATE TABLE IF NOT EXISTS lms_links (
+        kind        text NOT NULL,                      -- school | group | admin | teacher | student
+        local_id    text NOT NULL,
+        lms_id      text,                               -- empty until a student added by email first signs in
+        email       text,
+        created_at  text,
+        PRIMARY KEY (kind, local_id)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS lms_links_lms_idx   ON lms_links (kind, lms_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS lms_links_email_idx ON lms_links (kind, email);
+    """)
     conn.commit()
     _seed(conn)
     conn.close()

@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from ..database.db import get_conn
 from ..services.hermes_client import hermes_client
-from ..services import question_gen, content_library, prep_service
+from ..services import question_gen, content_library, lms_login, prep_service
 
 router = APIRouter(prefix="/professor", tags=["professor"])
 
@@ -60,6 +60,10 @@ async def professor_login(req: LoginRequest):
     conn.close()
     if not prof or not hmac.compare_digest(prof["password_hash"], _hash(req.password)):
         raise HTTPException(401, "Invalid username or password")
+    return login_result(prof)
+
+
+def login_result(prof) -> dict:
     token = _make_token(prof["id"], prof["password_hash"])
     return {"token": token, "professor_id": prof["id"], "display_name": prof["display_name"],
             "school_id": prof["school_id"], "school_name": _school_name(prof["school_id"]),
@@ -148,6 +152,12 @@ VOICE_PROGRAMS = {"none": "Off (manual practice)", "warmup": "Warm-up Routine",
 VOICE_STRICTNESS = {"gentle": "Gentle (±35 cents)", "standard": "Standard (±25 cents)", "strict": "Strict (±15 cents)"}
 
 
+# Settings a teacher can leave to the student (the rest are locked to the teacher's choice)
+VOICE_CHANGEABLE = ("raga", "principal_index", "key", "bpm", "program", "strictness", "drone")
+VOICE_LABELS = {"raga": "raga", "principal_index": "middle note", "key": "key", "bpm": "tempo",
+                "program": "challenge routine", "strictness": "scoring strictness", "drone": "tanpura"}
+
+
 def voice_middle_notes(raga: str) -> list:
     """Middle-note choices for a raga, as Voice Practice offers them: (scale index, label),
     from upper Ma down to lower Dha."""
@@ -191,11 +201,56 @@ def clean_voice_config(v: Optional[dict]) -> dict:
     if strictness not in VOICE_STRICTNESS:
         raise HTTPException(400, "Choose a scoring strictness.")
     label = dict(voice_middle_notes(raga))[principal]
+    allowed = v.get("student_can_change") or []
+    if not isinstance(allowed, list) or any(k not in VOICE_CHANGEABLE for k in allowed):
+        raise HTTPException(400, "Unknown setting in the list students can change.")
+    if program != "none" and "program" not in allowed:
+        allowed = [k for k in allowed if k != "bpm"]         # a fixed routine sets its own tempo
     return {"raga": raga, "raga_name": VOICE_RAGAS[raga][0], "principal_index": principal, "middle_note": label,
             "key": key, "pitch": VOICE_PITCHES[key], "bpm": bpm, "program": program,
             "program_name": VOICE_PROGRAMS[program], "strictness": strictness,
             "strictness_name": VOICE_STRICTNESS[strictness], "drone": bool(v.get("drone", True)),
+            "student_can_change": [k for k in VOICE_CHANGEABLE if k in allowed],
             "feedback": True}   # the microphone only scores with live voice feedback on
+
+
+def voice_same_middle(raga: str, idx: int, new_raga: str) -> int:
+    """A locked middle note when the student picks another raga: the same swara (Ri1 -> Ri2) where
+    the raga has it, else middle Sa. Same rule as sameMiddleNote() on the music platform."""
+    old, new = VOICE_RAGAS[raga][1], VOICE_RAGAS[new_raga][1]
+    if raga == new_raga:
+        return idx
+    name = old[idx % len(old)].rstrip("0123456789")
+    i = next((i for i, s in enumerate(new) if s.rstrip("0123456789") == name), None)
+    if i is not None:
+        j = (idx // len(old)) * len(new) + i
+        if j in {k for k, _ in voice_middle_notes(new_raga)}:
+            return j
+    return len(new)
+
+
+def voice_sung_config(cfg: dict, sung: dict) -> dict:
+    """The settings a student sang with. Locked ones must be the teacher's (400 if not); values the
+    music platform didn't send count as unchanged. "student_changed" lists what the student chose."""
+    allowed = set(cfg.get("student_can_change") or [])
+    got = {k: (cfg[k] if sung.get(k) is None else sung[k]) for k in VOICE_CHANGEABLE}
+    if got["raga"] not in VOICE_RAGAS:
+        raise HTTPException(400, "That raga isn't one Voice Practice offers.")
+    want = dict(cfg)
+    if "raga" in allowed:
+        want["principal_index"] = voice_same_middle(cfg["raga"], cfg["principal_index"], got["raga"])
+        if sung.get("principal_index") is None:
+            got["principal_index"] = want["principal_index"]
+    if got["program"] != "none":
+        got["bpm"] = cfg["bpm"]                              # a routine sets its own tempo per stage
+    wrong = [VOICE_LABELS[k] for k in VOICE_CHANGEABLE if k not in allowed and got[k] != want[k]]
+    if wrong:
+        raise HTTPException(400, f"That session wasn't sung with your teacher's settings ({', '.join(wrong)}). Sing again "
+                                 "on the Voice Practice page opened from Pariksha, then send the new score.")
+    out = clean_voice_config({**got, "student_can_change": list(allowed)})
+    out["student_can_change"] = list(cfg.get("student_can_change") or [])
+    out["student_changed"] = [k for k in VOICE_CHANGEABLE if k in allowed and got[k] != cfg[k]]
+    return out
 
 
 def voice_config_of(e) -> Optional[dict]:
@@ -850,11 +905,13 @@ async def upload_roster(
     added = 0
     for row_num, row in enumerate(reader, start=2):
         roll = (row.get("roll_number") or row.get("Roll Number") or
-                row.get("Roll") or row.get("roll") or "").strip().upper()
+                row.get("Roll") or row.get("roll") or row.get("email") or row.get("Email") or "").strip().upper()
         name = (row.get("name") or row.get("Name") or "").strip()
         email = ""  # No email collected
         if not roll:
             continue
+        if lms_login.is_lms_email(roll):      # an LMS student, added by the email they sign in with
+            roll, name = lms_login.student_for_email(conn, roll, name, prof["school_id"])
         # Detect scientific notation (Excel converts long numbers like 202312345678 → 7.15523E+11)
         if re.match(r'^[\d.]+E[+\-]\d+$', roll, re.IGNORECASE):
             sci_notation_rows.append(f"Row {row_num}: '{roll}' (name: {name or 'unknown'})")

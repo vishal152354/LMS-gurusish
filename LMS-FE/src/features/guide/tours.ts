@@ -5,7 +5,7 @@ export interface TourStep { target?: string; title: string; text: string }
 export const TOURS: Record<string, TourStep[]> = {
   login: [
     { title: 'Hi, I’m Vini!', text: 'I’ll walk you through Pariksha. You can skip me any time, or call me back with the elephant button.' },
-    { target: 'login-form', title: 'Sign in', text: 'Students: type your roll number, and your full name as the password, exactly as your teacher has them. Teachers and admins: use your username and password.' },
+    { target: 'login-form', title: 'Sign in', text: 'If you have a Gurusish LMS account, use the same email and password. Other students: type your roll number, and your full name as the password, exactly as your teacher has them. Other teachers and admins: use your username and password.' },
   ],
   'student-tests': [
     { title: 'Your tests live here', text: 'Every test your teacher gives you shows up on this page.' },
@@ -41,7 +41,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'create-test', title: 'Generate!', text: 'Press Create test. A progress bar shows each batch of questions as it’s written.' },
   ],
   'prof-roster': [
-    { target: 'roster-drop', title: 'Step 3: add students', text: 'Upload a CSV with a roll_number column. Those students will see the test on their page.' },
+    { target: 'roster-drop', title: 'Step 3: add students', text: 'Upload a CSV with a roll_number column. For LMS students, put their LMS email there. Those students will see the test on their page.' },
   ],
   'prof-results': [
     { target: 'results-event', title: 'Step 4: see results', text: 'Pick a test to see every student’s status and marks.' },

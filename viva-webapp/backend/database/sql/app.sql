@@ -300,3 +300,15 @@ CREATE TABLE IF NOT EXISTS gym_activity (
 CREATE INDEX IF NOT EXISTS gym_activity_roll_idx ON gym_activity (roll_number, at DESC);
 -- the Voice Practice settings a teacher fixed for a voice assessment (JSON; see VOICE_* in professor.py)
 ALTER TABLE viva_events ADD COLUMN IF NOT EXISTS voice_config jsonb;
+
+-- which LMS record each account, school and group belongs to (services/lms_login.py)
+CREATE TABLE IF NOT EXISTS lms_links (
+    kind        text NOT NULL,                      -- school | group | admin | teacher | student
+    local_id    text NOT NULL,
+    lms_id      text,                               -- empty until a student added by email first signs in
+    email       text,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (kind, local_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS lms_links_lms_idx   ON lms_links (kind, lms_id);
+CREATE UNIQUE INDEX IF NOT EXISTS lms_links_email_idx ON lms_links (kind, email);

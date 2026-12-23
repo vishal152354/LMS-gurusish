@@ -279,7 +279,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
                 <p className="font-semibold">How a voice assessment works</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   Rostered students press <b>Start voice assessment</b> in Pariksha and go straight to Voice Practice on the Gurusish
-                  Music Platform, set up with the settings below. They only press Start, sing, and send the score back. It appears in your Results
+                  Music Platform, set up with the settings below. You decide which settings they can change. They press Start, sing, and send the score back. It appears in your Results
                   under the <b>Voice assessment</b> category, out of 100. Each student sends one score.
                 </p>
               </div>

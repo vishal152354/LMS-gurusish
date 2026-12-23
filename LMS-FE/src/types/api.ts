@@ -291,6 +291,8 @@ export interface RosterUploadResponse {
 
 // ── Voice assessments (sung on the Gurusish Music Platform) ──
 /** The Voice Practice settings a teacher fixes for a voice assessment. */
+/** A Voice Practice setting the teacher can lock or leave to the student. */
+export type VoiceSettingKey = 'raga' | 'principal_index' | 'key' | 'bpm' | 'program' | 'strictness' | 'drone'
 export interface VoiceSettings {
   raga: string; raga_name: string
   principal_index: number; middle_note: string
@@ -300,10 +302,13 @@ export interface VoiceSettings {
   strictness: 'gentle' | 'standard' | 'strict'; strictness_name: string
   drone: boolean
   feedback: boolean
+  student_can_change?: VoiceSettingKey[]   // missing on older tests: everything is locked
+  student_changed?: VoiceSettingKey[]      // on a result: what the student chose themselves
 }
 export interface VoiceSettingsInput {
   raga: string; principal_index: number; key: string; bpm: number; program: string
   strictness: VoiceSettings['strictness']; drone: boolean
+  student_can_change: VoiceSettingKey[]
 }
 export interface VoiceOptions {
   ragas: { value: string; label: string; default_middle: number; middle_notes: { value: number; label: string }[] }[]

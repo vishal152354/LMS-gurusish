@@ -18,7 +18,7 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import { adminLoggedIn, professorLoggedIn, studentLoggedIn } from '@/store/authSlice'
 
 const signInSchema = z.object({
-  identifier: z.string().trim().min(1, 'Enter your username or roll number').max(64),
+  identifier: z.string().trim().min(1, 'Enter your email, username or roll number').max(254),
   secret: z.string().min(1, 'Enter your password'),
 })
 
@@ -121,7 +121,7 @@ function SignInForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <FormField control={form.control} name="identifier" render={({ field }) => (
           <FormItem>
-            <FormLabel>Username or roll number</FormLabel>
+            <FormLabel>LMS email, username or roll number</FormLabel>
             <FormControl><Input autoComplete="username" autoCapitalize="none" spellCheck={false} {...field} /></FormControl>
             <FormMessage />
           </FormItem>
@@ -135,6 +135,7 @@ function SignInForm() {
         )} />
         <Button type="submit" size="lg" className="mt-2" loading={form.formState.isSubmitting}>Sign in</Button>
         <p className="text-center text-xs text-muted-foreground">
+          Have a Gurusish LMS account? Use the same email and password here.<br />
           Signing in with a roll number? Your full name is your password.
         </p>
       </form>

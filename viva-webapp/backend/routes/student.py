@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ..database.db import get_conn
-from ..services import content_library
+from ..services import content_library, lms_login
 from ..services.okf_pipeline import run_pipeline, get_pipeline_status
 from ..services.hermes_client import hermes_client
 
@@ -64,6 +64,9 @@ async def student_join(req: JoinRequest):
     student_id = roll
     conn = get_conn()
     row = conn.execute("SELECT * FROM students WHERE id=?", (student_id,)).fetchone()
+    if lms_login.is_linked(conn, "student", student_id):     # a name must not open an LMS account
+        conn.close()
+        raise HTTPException(403, "Sign in with your LMS email and password.")
 
     on_roster = conn.execute("SELECT id FROM event_students WHERE roll_number=?", (roll,)).fetchone()
     roster_uploaded = bool(on_roster)
@@ -536,6 +539,10 @@ class VoiceSubmit(BaseModel):
     swara_stats: Optional[list] = None
     raga_key: Optional[str] = None     # the settings the session was sung with
     program: Optional[str] = None
+    principal_index: Optional[int] = None
+    pitch: Optional[float] = None      # Hz of Sa
+    strictness: Optional[str] = None
+    drone: Optional[bool] = None
 
 
 @router.post("/voice/submit")
@@ -559,12 +566,13 @@ async def voice_submit(req: VoiceSubmit):
             raise HTTPException(409, "You've already completed this voice assessment.")
         cfg = _voice_settings(e)
         if cfg:
-            sung = (req.raga_key, req.program or "none", int(req.bpm or 0))
-            wanted = (cfg["raga"], cfg["program"], cfg["bpm"])
-            # a challenge routine sets its own tempo per stage, so tempo only matters without one
-            if sung[0] != wanted[0] or sung[1] != wanted[1] or (wanted[1] == "none" and sung[2] != wanted[2]):
-                raise HTTPException(400, "That session wasn't sung with your teacher's settings. Sing again on the "
-                                         "Voice Practice page opened from Pariksha, then send the new score.")
+            from .professor import VOICE_PITCHES, voice_sung_config
+            key = None
+            if req.pitch is not None:
+                key = next((k for k, hz in VOICE_PITCHES.items() if abs(hz - req.pitch) < 0.5), "?")
+            cfg = voice_sung_config(cfg, {
+                "raga": req.raga_key or "", "program": req.program or "none", "bpm": int(req.bpm or 0),
+                "principal_index": req.principal_index, "key": key, "strictness": req.strictness, "drone": req.drone})
 
         stats = (req.swara_stats or [])[:24]
         detail = ", ".join(x for x in [req.raga, f"middle note {req.middle_note}" if req.middle_note else None,
