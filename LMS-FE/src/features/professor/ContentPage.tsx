@@ -11,6 +11,7 @@ import { fromUtc } from '@/lib/utils'
 import { useTour } from '@/features/guide/guideContext'
 import { apiError } from '@/services/http'
 import { professorApi } from '@/services/professorApi'
+import { ContentModules } from './ContentModules'
 import type { ContentItem } from '@/types/api'
 
 /** The admin's content library — read-only for teachers. Tests are built from it on the Events page. */
@@ -40,7 +41,7 @@ export default function ContentPage() {
     <div className="animate-fade-up">
       <PageHeader
         title="Content library"
-        description="Course material uploaded by your admin. Tick the content you need when you create a test on the Events page."
+        description="Course material uploaded by your admin. Choose which lessons students can study, and use any of them in a test."
         actions={<Button variant="outline" size="sm" onClick={load} loading={refreshing}><RefreshCw />Refresh</Button>}
       />
 
@@ -60,7 +61,7 @@ export default function ContentPage() {
           <Card key={item.upload_id}>
             <CardContent className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><FileText className="size-5" /></div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 <div className="truncate font-semibold">{item.display_name}</div>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                   Added {fromUtc(item.uploaded_at).fromNow()}
@@ -78,6 +79,8 @@ export default function ContentPage() {
                 <Badge variant="warning"><Loader2 className="size-3 animate-spin" />Processing</Badge>
               )}
             </CardContent>
+            {item.okf_ready && <ContentModules item={item} startOpen={items.length === 1}
+              onChange={(modules) => setItems((xs) => xs?.map((x) => (x.upload_id === item.upload_id ? { ...x, modules } : x)) ?? null)} />}
           </Card>
         ))}
       </div>

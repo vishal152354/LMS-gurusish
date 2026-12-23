@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from ..database.db import get_conn
 from ..services.hermes_client import hermes_client
-from ..services import question_gen, content_library, lms_login, prep_service
+from ..services import question_gen, content_library, lms_login, modules, question_bank
 
 router = APIRouter(prefix="/professor", tags=["professor"])
 
@@ -114,6 +114,38 @@ async def list_content(token: str):
     """The content library the school's admin has uploaded (read-only for teachers)."""
     prof = _auth(token)
     return content_library.list_library(prof["school_id"])
+
+
+def _own_content(prof: dict, upload_id: str):
+    if content_library.upload_school(upload_id) != prof["school_id"]:
+        raise HTTPException(404, "Content not found")
+
+
+class ModulesAvailable(BaseModel):
+    available: dict[str, bool]
+
+
+@router.put("/content/{upload_id}/modules")
+async def set_modules_available(upload_id: str, token: str, req: ModulesAvailable):
+    """Choose which modules this school's students can prepare from."""
+    prof = _auth(token)
+    _own_content(prof, upload_id)
+    return content_library.set_available(upload_id, req.available)
+
+
+@router.get("/modules/{module_id}/bank")
+async def module_bank(module_id: str, token: str, retry: bool = False):
+    """One module's flashcards, questions and answers. retry: make them again after a failure."""
+    prof = _auth(token)
+    conn = get_conn()
+    m = conn.execute("SELECT * FROM content_modules WHERE id=?", (module_id,)).fetchone()
+    conn.close()
+    if not m:
+        raise HTTPException(404, "Module not found")
+    _own_content(prof, m["upload_id"])
+    question_bank.ensure([m["bank_key"]], retry=retry)
+    b = question_bank.load([m["bank_key"]])[m["bank_key"]]
+    return {"id": m["id"], "name": modules.name(m), "status": b["status"], **b["items"]}
 
 
 # ═══════════════════════════════════════════════════════════
@@ -492,6 +524,7 @@ class CreateEventRequest(BaseModel):
     progress_id:        Optional[str] = None   # lets the UI poll generation progress
     upload_ids:         Optional[list] = None  # library items to build the paper from
     upload_id:          Optional[str] = None   # legacy: a single item
+    module_ids:         Optional[list[str]] = None  # chapters of those items to use; none of an item's: all of it
     title:              str
     num_questions:      int = 10   # legacy: MCQs only, used when question_types is absent
     # how many of each type, e.g. {"mcq": 5, "fill_blank": 3, "match": 2}
@@ -504,8 +537,8 @@ class CreateEventRequest(BaseModel):
     start_time:         Optional[str] = None
     end_time:           Optional[str] = None
     max_students:       int = 50
-    # "unguided": answers only at the end (exam). "guided": flashcards to study first,
-    # and the right answer + explanation shown after every question (practice).
+    # "unguided" (shown as Exam): answers only at the end. "guided" (shown as Preparation): flashcards
+    # to study first, and the right answer + explanation shown after every question.
     mode:               str = "unguided"
     # mode "voice": the settings the student must sing with (see clean_voice_config)
     voice:              Optional[dict] = None
@@ -530,7 +563,7 @@ async def create_event(token: str, req: CreateEventRequest):
     marks_per_question = max(1, min(100, req.marks_per_question))
     mode = (req.mode or "unguided").strip().lower()
     if mode not in MODES:
-        raise HTTPException(400, "Mode must be guided or unguided.")
+        raise HTTPException(400, "Choose Exam or Preparation.")
     type_marks = {t: max(1, min(100, int((req.type_marks or {}).get(t) or marks_per_question)))
                   for t in question_gen.TYPES}
     pid = req.progress_id
@@ -553,10 +586,27 @@ async def create_event(token: str, req: CreateEventRequest):
         conn.close()
         raise HTTPException(400, f"Still processing: {', '.join(pending)}. Please wait until it's ready.")
 
+    # Chapters: a set for each item where only some of them were ticked
+    wanted, part_of = set(req.module_ids or []), {}
+    for u in uploads:
+        chapters = modules.of_upload(conn, u["id"])
+        ticked = [m for m in chapters if m["id"] in wanted]
+        wanted -= {m["id"] for m in ticked}
+        if ticked and len(ticked) < len(chapters):
+            part_of[u["id"]] = ticked
+    if wanted:
+        conn.close()
+        raise HTTPException(404, "One of the chosen modules no longer exists. Refresh the page.")
+
     # Merge the chosen items' knowledge graphs and notes (each batch of questions gets the notes it needs)
     from ..services.prep_service import _load_source_text
     graph, sources = {"nodes": [], "edges": []}, []
     for u in uploads:
+        if u["id"] in part_of:                 # only these chapters: work from the book's own text for them
+            chapters = [(modules.name(m), m["body"]) for m in part_of[u["id"]]]
+            graph["nodes"] += [{"title": name} for name, _ in chapters]
+            sources.append(question_bank.source_of(chapters))
+            continue
         g = None
         if u["graph_path"] and Path(u["graph_path"]).exists():
             try:
@@ -599,6 +649,8 @@ async def create_event(token: str, req: CreateEventRequest):
     if not questions:
         _set_event_progress(pid, "failed")
         conn.close()
+        if gen_stats.get("daily_limit"):
+            raise HTTPException(503, "The AI service has used up today's requests, so no new questions can be written. Try again tomorrow.")
         raise HTTPException(502, "Could not generate questions from this content. Please try again.")
 
     _set_event_progress(pid, "saving")
@@ -613,19 +665,16 @@ async def create_event(token: str, req: CreateEventRequest):
     conn.execute(
         """INSERT INTO viva_events
            (id,professor_id,upload_id,title,event_date,start_time,end_time,status,max_students,
-            num_questions,marks_per_question,questions_json,question_types,type_marks,total_marks,upload_ids,mode,created_at)
-           VALUES (?,?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?)""",
+            num_questions,marks_per_question,questions_json,question_types,type_marks,total_marks,upload_ids,mode,created_at,module_ids)
+           VALUES (?,?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)""",
         (event_id, prof["id"], upload_ids[0], req.title,
          req.event_date or now[:10], req.start_time or "", req.end_time or "", max_students,
          len(questions), marks_per_question, json.dumps(questions), json.dumps(made),
-         json.dumps(type_marks), total_marks, json.dumps(upload_ids), mode, now),
+         json.dumps(type_marks), total_marks, json.dumps(upload_ids), mode, now,
+         json.dumps([m["id"] for ms in part_of.values() for m in ms]) if part_of else None),
     )
     conn.commit()
     conn.close()
-    if mode == "guided":
-        # Flashcards for the study step are built in the background, once per content item
-        for u in uploads:
-            prep_service.ensure_generation(u["id"], u)
     _set_event_progress(pid, "done", generated=len(questions))
     return {
         "event_id":           event_id,
@@ -802,7 +851,7 @@ def build_certificates(e, school_id, teacher_name: str, roll: Optional[str] = No
            LEFT JOIN students st ON st.id = s.student_id
            WHERE s.event_id=? AND s.session_status='completed' AND m.total IS NOT NULL
            ORDER BY s.student_id""", (e["id"],)).fetchall()
-    content = content_library.content_names(conn, e)
+    content = content_library.content_names(conn, e, with_modules=False)
     conn.close()
     school = _school(school_id)
     certs, below = [], 0

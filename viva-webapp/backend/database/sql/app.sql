@@ -314,3 +314,29 @@ CREATE TABLE IF NOT EXISTS lms_links (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS lms_links_lms_idx   ON lms_links (kind, lms_id);
 CREATE UNIQUE INDEX IF NOT EXISTS lms_links_email_idx ON lms_links (kind, email);
+
+-- the chapters of each library document (services/modules.py). available: may students use it to prepare?
+CREATE TABLE IF NOT EXISTS content_modules (
+    id          text PRIMARY KEY,
+    upload_id   text NOT NULL,
+    position    integer NOT NULL,
+    label       text NOT NULL,                      -- 'Lesson 3', as printed
+    title       text NOT NULL,
+    page_from   integer,
+    page_to     integer,
+    body        text NOT NULL,
+    bank_key    text NOT NULL,
+    available   boolean NOT NULL DEFAULT true,
+    updated_at  timestamptz,
+    UNIQUE (upload_id, position)
+);
+-- flashcards, questions and answers for a chapter, shared by every copy of the same document
+CREATE TABLE IF NOT EXISTS module_bank (
+    bank_key    text PRIMARY KEY,
+    status      text NOT NULL DEFAULT 'pending',    -- pending | generating | ready | failed
+    items       text,
+    error       text,
+    updated_at  timestamptz
+);
+-- the chapters a test covers (JSON list of content_modules ids); NULL: all of its content
+ALTER TABLE viva_events ADD COLUMN IF NOT EXISTS module_ids text;

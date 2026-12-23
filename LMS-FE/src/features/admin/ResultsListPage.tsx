@@ -150,7 +150,7 @@ export default function ResultsListPage() {
                 <TableRow key={t.event_id} className="group">
                   <TableCell>
                     <Link to={t.event_id} className="font-semibold text-accent hover:underline underline-offset-4">{t.title}</Link>
-                    {t.mode !== 'voice' && t.mode !== 'song' && <div className="max-w-64 truncate text-xs text-muted-foreground">{`${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Guided' : 'Unguided'}`}</div>}
+                    {t.mode !== 'voice' && t.mode !== 'song' && <div className="max-w-64 truncate text-xs text-muted-foreground">{`${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Preparation' : 'Exam'}`}</div>}
                   </TableCell>
                   <TableCell><TestTypeBadge test={t} /></TableCell>
                   <TableCell>

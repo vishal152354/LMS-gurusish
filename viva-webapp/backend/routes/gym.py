@@ -24,6 +24,7 @@ teacher_router = APIRouter(prefix="/professor/gym", tags=["music-gym"])
 
 MAX_BATCH = 100
 MAX_LIST = 500
+MAX_DETAIL = 12000
 
 
 def _now() -> str:
@@ -118,7 +119,10 @@ async def gym_activity_post(req: ActivityPost):
                 at = datetime.fromisoformat(s.at.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat()
             except ValueError:
                 raise HTTPException(400, f"Session {s.id} has an unreadable time.")
-            detail = json.dumps(s.detail or {})[:4000]
+            d = s.detail or {}
+            if len(json.dumps(d)) > MAX_DETAIL:          # leave out the whole session, never cut the JSON in the middle
+                d = {k: v for k, v in d.items() if k != "raw"}
+            detail = json.dumps(d) if len(json.dumps(d)) <= MAX_DETAIL else "{}"
             conn.execute(
                 """INSERT INTO gym_activity (id, roll_number, music_session_id, kind, at, title, raga, bpm, duration_sec,
                                              score, notes, detail, received_at)
@@ -135,6 +139,16 @@ async def gym_activity_post(req: ActivityPost):
         conn.close()
 
 
+@router.get("/history")
+async def gym_history(token: str):
+    """Everything this student practised, on any computer, so the music platform can show it wherever they sign in."""
+    conn = get_conn()
+    try:
+        return {"sessions": _activity(conn, _link(conn, token)["roll_number"], raw=True)["activities"]}
+    finally:
+        conn.close()
+
+
 @router.get("/activity")
 async def gym_activity_list(roll_number: str):
     """A student's Music Gym sessions, newest first, with totals."""
@@ -146,17 +160,20 @@ async def gym_activity_list(roll_number: str):
         conn.close()
 
 
-def _activity(conn, roll: str) -> dict:
+def _activity(conn, roll: str, raw: bool = False) -> dict:
     rows = conn.execute(
         """SELECT music_session_id, kind, at, title, raga, bpm, duration_sec, score, notes, detail
            FROM gym_activity WHERE roll_number=? ORDER BY at DESC LIMIT ?""", (roll, MAX_LIST)).fetchall()
     items = []
     for r in rows:
         d = r["detail"]
+        d = json.loads(d) if isinstance(d, str) and d else (d or {})
+        if not raw:
+            d = {k: v for k, v in d.items() if k != "raw"}
         items.append({"id": r["music_session_id"], "kind": r["kind"], "at": _iso(r["at"]), "title": r["title"] or "",
                       "raga": r["raga"] or "", "bpm": r["bpm"], "duration_sec": r["duration_sec"] or 0,
                       "score": r["score"], "notes": r["notes"],
-                      "detail": (json.loads(d) if isinstance(d, str) and d else (d or {}))})
+                      "detail": d})
     scored = [i["score"] for i in items if i["score"] is not None]
     return {
         "activities": items,

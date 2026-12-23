@@ -1,0 +1,3104 @@
+{
+ "7a45c84da14cfdb2ec42:0": {
+  "flashcards": [
+   {
+    "id": "dd78064eac19",
+    "topic": "Shadjam",
+    "question": "Which is the most important note in Indian music?",
+    "answer": "Shadjam (S).",
+    "tip": "All the other notes are pitched from it."
+   },
+   {
+    "id": "f6c8e8852d16",
+    "topic": "Adhara",
+    "question": "What does the word \"Adhara\" mean?",
+    "answer": "Foundation.",
+    "tip": "That is why Shadjam is called Adhara Shadjam."
+   },
+   {
+    "id": "791629af1f57",
+    "topic": "Adhara Sruti",
+    "question": "Which two notes make up the Adhara Sruti?",
+    "answer": "Shadjam (S) and Panchamam (P).",
+    "tip": "Panchamam is the second most important note."
+   },
+   {
+    "id": "bbcfb2e49332",
+    "topic": "Tambura",
+    "question": "Which instrument produces the adhara sruti?",
+    "answer": "The tambura.",
+    "tip": "It sounds the notes continuously."
+   },
+   {
+    "id": "a6c177523841",
+    "topic": "Drone",
+    "question": "What is a drone?",
+    "answer": "A continuous sounding of notes.",
+    "tip": "The tambura is played as a drone."
+   },
+   {
+    "id": "2c31dd5d1502",
+    "topic": "Tambura",
+    "question": "How many strings does the tambura have?",
+    "answer": "Four.",
+    "tip": "They sound P, S, S, S."
+   },
+   {
+    "id": "d8c9f4d1d588",
+    "topic": "Tambura",
+    "question": "Which notes do the four strings of the tambura represent?",
+    "answer": "P, S, S, S.",
+    "tip": "One Panchamam and three Shadjams."
+   },
+   {
+    "id": "bfcc8b4607cd",
+    "topic": "Srutis",
+    "question": "How many different srutis are there?",
+    "answer": "Twelve.",
+    "tip": "They run from 1 Kattai (C) to 7 Kattai (B)."
+   },
+   {
+    "id": "649027bdb89b",
+    "topic": "Srutis",
+    "question": "Which sruti do male singers commonly use?",
+    "answer": "C, which is 1 Kattai.",
+    "tip": "Female singers commonly use G#."
+   },
+   {
+    "id": "d1d786ac9ef5",
+    "topic": "Srutis",
+    "question": "Which sruti do female singers commonly use?",
+    "answer": "G#, which is 5 ½ Kattai.",
+    "tip": "Male singers commonly use C."
+   },
+   {
+    "id": "d0d0ce329175",
+    "topic": "Kattai",
+    "question": "Which western note is 5 Kattai?",
+    "answer": "G.",
+    "tip": "5 ½ Kattai is the next one up, G#."
+   },
+   {
+    "id": "9166df6e6bbe",
+    "topic": "Sa Pa Sa",
+    "question": "What do we sing at the start and end of every class?",
+    "answer": "SA PA SA.",
+    "tip": "It lines our voice up with Shadjam and Panchamam."
+   }
+  ],
+  "qa": [
+   {
+    "id": "aef22d8a81c9",
+    "topic": "Adhara Shadjam",
+    "question": "Why is Shadjam called Adhara Shadjam?",
+    "answer": "Adhara means foundation. Shadjam is the basis on which all the other notes are pitched, so it is the foundation of music."
+   },
+   {
+    "id": "d4dd59607730",
+    "topic": "Adhara Sruti",
+    "question": "What is Adhara Sruti, and how do we produce it?",
+    "answer": "Adhara Sruti is the combination of Shadjam and Panchamam. We use the tambura to produce it as a drone, which is a continuous sounding of the notes."
+   },
+   {
+    "id": "66fbdf416f12",
+    "topic": "Srutis",
+    "question": "Why do singers and instrumentalists use different srutis?",
+    "answer": "Different voices and instruments have different ranges. There are 12 srutis, so each person can choose the one that suits them. For example, male singers commonly use C and female singers commonly use G#."
+   },
+   {
+    "id": "9873b04f28cf",
+    "topic": "Sa and Pa",
+    "question": "Which are the two most important swaras, and why?",
+    "answer": "Shadjam (S) and Panchamam (P). They do not take varieties like the other five swaras do."
+   },
+   {
+    "id": "0529e7479dfc",
+    "topic": "Tambura",
+    "question": "How do the strings of the tambura help us sing?",
+    "answer": "The tambura has four strings that sound the notes P, S, S and S. These give us the adhara sruti, so we can pitch Shadjam and Panchamam correctly."
+   }
+  ],
+  "questions": [
+   {
+    "id": "40503d474f28",
+    "type": "mcq",
+    "question": "Which note is called the foundation of music?",
+    "options": [
+     "Rishabam",
+     "Nishadam",
+     "Shadjam",
+     "Panchamam"
+    ],
+    "correct_index": 2,
+    "explanation": "Every other note is pitched from Shadjam."
+   },
+   {
+    "id": "c0fd8d3d0ac5",
+    "type": "mcq",
+    "question": "Adhara Sruti is the combination of which two notes?",
+    "options": [
+     "Gandharam and Madhyamam",
+     "Shadjam and Panchamam",
+     "Shadjam and Rishabam",
+     "Panchamam and Nishadam"
+    ],
+    "correct_index": 1,
+    "explanation": "These are the two most important notes."
+   },
+   {
+    "id": "80b6aef0a933",
+    "type": "mcq",
+    "question": "What does the tambura provide for a singer?",
+    "options": [
+     "The beats of the tala",
+     "The speed of the song",
+     "The words of the song",
+     "The sruti, as a drone"
+    ],
+    "correct_index": 3,
+    "explanation": "The tambura sounds the adhara sruti continuously."
+   },
+   {
+    "id": "f40591c06a8b",
+    "type": "mcq",
+    "question": "Which western note is 1 Kattai?",
+    "options": [
+     "B",
+     "D",
+     "C",
+     "G#"
+    ],
+    "correct_index": 2,
+    "explanation": "1 Kattai is C, the common sruti for male singers."
+   },
+   {
+    "id": "1adacf9715d3",
+    "type": "mcq",
+    "question": "Which western note is 6 Kattai?",
+    "options": [
+     "A",
+     "G",
+     "F",
+     "B"
+    ],
+    "correct_index": 0,
+    "explanation": "5 Kattai is G, 6 Kattai is A and 7 Kattai is B."
+   },
+   {
+    "id": "95e8f917a770",
+    "type": "mcq",
+    "question": "Why are S and P called the most important swaras?",
+    "options": [
+     "They do not take varieties",
+     "They are the highest notes",
+     "They are sung only once",
+     "They are the loudest notes"
+    ],
+    "correct_index": 0,
+    "explanation": "The other five swaras take varieties; S and P do not."
+   },
+   {
+    "id": "e4ed18586310",
+    "type": "fill_blank",
+    "question": "The tambura has ____ strings that help us pitch our music correctly.",
+    "answer": "four",
+    "alternatives": [
+     "4"
+    ],
+    "explanation": "They sound P, S, S and S."
+   },
+   {
+    "id": "10d0147b8c1c",
+    "type": "fill_blank",
+    "question": "The common sruti used by female singers is ____.",
+    "answer": "G#",
+    "alternatives": [
+     "G sharp"
+    ],
+    "explanation": "It is also called 5 ½ Kattai."
+   },
+   {
+    "id": "c0422c100afa",
+    "type": "fill_blank",
+    "question": "We start and end the classes by singing ____.",
+    "answer": "SA PA SA",
+    "alternatives": [
+     "Sa-Pa-Sa",
+     "S P S"
+    ],
+    "explanation": "It aligns us with Shadjam and Panchamam."
+   },
+   {
+    "id": "132115c8f522",
+    "type": "fill_blank",
+    "question": "There are ____ different srutis to suit different voices and instruments.",
+    "answer": "12",
+    "alternatives": [
+     "twelve"
+    ],
+    "explanation": "They run from 1 Kattai to 7 Kattai."
+   },
+   {
+    "id": "fdba7bc0a7ab",
+    "type": "match",
+    "question": "Match each kattai with its western note.",
+    "left": [
+     "1 Kattai",
+     "2 Kattai",
+     "4 Kattai",
+     "7 Kattai"
+    ],
+    "right": [
+     "C",
+     "D",
+     "F",
+     "B"
+    ],
+    "explanation": "From the table of srutis and western notes."
+   },
+   {
+    "id": "a3ea723c04dc",
+    "type": "match",
+    "question": "Match each term with its meaning.",
+    "left": [
+     "Adhara",
+     "Tambura",
+     "Drone",
+     "Shadjam"
+    ],
+    "right": [
+     "Foundation",
+     "Instrument that gives the sruti",
+     "Continuous sounding of notes",
+     "The most important note"
+    ],
+    "explanation": "These are the basics of sruti."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:1": {
+  "flashcards": [
+   {
+    "id": "5e46353d241d",
+    "topic": "Saptaswaras",
+    "question": "What does \"Saptaswaras\" mean?",
+    "answer": "Seven notes.",
+    "tip": "Sapta means seven and swaras means notes."
+   },
+   {
+    "id": "362175b5c1e7",
+    "topic": "Saptaswaras",
+    "question": "Name the seven swaras by their letters.",
+    "answer": "S, R, G, M, P, D, N.",
+    "tip": "These are the first letters of their full names."
+   },
+   {
+    "id": "ebfec663139c",
+    "topic": "Full names",
+    "question": "What is the full name of S?",
+    "answer": "Shadjam.",
+    "tip": "It is also called adhara shadjam."
+   },
+   {
+    "id": "40b999f1c7d1",
+    "topic": "Full names",
+    "question": "What is the full name of R?",
+    "answer": "Rishabam.",
+    "tip": "It comes just after S."
+   },
+   {
+    "id": "ae0db59ae20d",
+    "topic": "Full names",
+    "question": "What is the full name of G?",
+    "answer": "Gandharam.",
+    "tip": "It comes between R and M."
+   },
+   {
+    "id": "204333200a48",
+    "topic": "Full names",
+    "question": "What is the full name of M?",
+    "answer": "Madhyamam.",
+    "tip": "It comes just before P."
+   },
+   {
+    "id": "dd1408d7f1d3",
+    "topic": "Full names",
+    "question": "What is the full name of D?",
+    "answer": "Dhaivatham.",
+    "tip": "It comes just after P."
+   },
+   {
+    "id": "3f3f5d72ecd9",
+    "topic": "Full names",
+    "question": "What is the full name of N?",
+    "answer": "Nishadam.",
+    "tip": "It is the seventh note going up."
+   },
+   {
+    "id": "54fc1c9f040a",
+    "topic": "Swarasthanas",
+    "question": "What are swarasthanas?",
+    "answer": "The fixed pitch positions of the seven swaras, based on S.",
+    "tip": "Sthana means position."
+   },
+   {
+    "id": "1ab84fede7e6",
+    "topic": "Writing swaras",
+    "question": "What does writing swaras horizontally show?",
+    "answer": "Their movement in time.",
+    "tip": "Writing them vertically shows pitch."
+   },
+   {
+    "id": "10ed0d00562a",
+    "topic": "Writing swaras",
+    "question": "What does writing swaras vertically show?",
+    "answer": "The pitch increasing as we go up and decreasing as we come down.",
+    "tip": "Think of climbing a ladder."
+   },
+   {
+    "id": "c4ecaf5e10b5",
+    "topic": "Octave",
+    "question": "What is an octave?",
+    "answer": "The repetition of a swara in a higher pitch.",
+    "tip": "It is the eighth note from itself."
+   },
+   {
+    "id": "3c685ebbf561",
+    "topic": "Octave",
+    "question": "How do we write S in the higher octave?",
+    "answer": "With a dot above it.",
+    "tip": "The dot shows the higher pitch."
+   }
+  ],
+  "qa": [
+   {
+    "id": "ece9c8d0489a",
+    "topic": "Saptaswaras",
+    "question": "What are the saptaswaras? Give their full names.",
+    "answer": "They are the seven notes of Indian music: Shadjam, Rishabam, Gandharam, Madhyamam, Panchamam, Dhaivatham and Nishadam."
+   },
+   {
+    "id": "5cedc01e783e",
+    "topic": "Swarasthanas",
+    "question": "Why are the seven swaras called swarasthanas?",
+    "answer": "Each swara has its own fixed pitch position, or sthana, based on S. So swara and sthana together make swarasthana."
+   },
+   {
+    "id": "3143a4620d0c",
+    "topic": "Octave",
+    "question": "Explain the octave.",
+    "answer": "When we go up, S repeats after the seventh note and becomes the eighth note. This repetition of a swara in a higher pitch is called an octave. It is shown by a dot above the swara."
+   },
+   {
+    "id": "a5eeb218bc43",
+    "topic": "Writing swaras",
+    "question": "What is the difference between writing swaras horizontally and vertically?",
+    "answer": "Horizontal writing shows their movement in time. Vertical writing shows pitch: it increases as we go up and decreases as we come down."
+   },
+   {
+    "id": "c1e3767420d3",
+    "topic": "Shadjam",
+    "question": "Why is S the most important of the seven swaras?",
+    "answer": "S is the foundation of all the other swaras. Every other note depends on S, so it is called adhara shadjam."
+   }
+  ],
+  "questions": [
+   {
+    "id": "7a61ac028f65",
+    "type": "mcq",
+    "question": "What does \"Sapta\" mean?",
+    "options": [
+     "Seven",
+     "Foundation",
+     "Note",
+     "Position"
+    ],
+    "correct_index": 0,
+    "explanation": "Saptaswaras means seven notes."
+   },
+   {
+    "id": "d85884d01469",
+    "type": "mcq",
+    "question": "Which swara is Gandharam?",
+    "options": [
+     "M",
+     "R",
+     "G",
+     "D"
+    ],
+    "correct_index": 2,
+    "explanation": "The letters are the first letters of the full names."
+   },
+   {
+    "id": "4c55abdaceb3",
+    "type": "mcq",
+    "question": "Which note comes just after P when we go up?",
+    "options": [
+     "Nishadam",
+     "Rishabam",
+     "Dhaivatham",
+     "Madhyamam"
+    ],
+    "correct_index": 2,
+    "explanation": "The order is S R G M P D N."
+   },
+   {
+    "id": "c8563c15e78d",
+    "type": "mcq",
+    "question": "What shows that an S belongs to the higher octave?",
+    "options": [
+     "A dot above it",
+     "A dot below it",
+     "A comma after it",
+     "A line under it"
+    ],
+    "correct_index": 0,
+    "explanation": "A dot above a swara marks the higher octave."
+   },
+   {
+    "id": "c2afe6f9aacf",
+    "type": "mcq",
+    "question": "Which note is the eighth note of the octave?",
+    "options": [
+     "S",
+     "P",
+     "N",
+     "R"
+    ],
+    "correct_index": 0,
+    "explanation": "S repeats after the seventh note, N."
+   },
+   {
+    "id": "818f385cd56d",
+    "type": "mcq",
+    "question": "Which other word can be used in place of \"swara\"?",
+    "options": [
+     "Rhythm",
+     "Beat",
+     "Song",
+     "Note"
+    ],
+    "correct_index": 3,
+    "explanation": "Swara and note can be used interchangeably."
+   },
+   {
+    "id": "892fb9d6c593",
+    "type": "fill_blank",
+    "question": "Swaras are written ____ to show their movement in time.",
+    "answer": "horizontally",
+    "alternatives": [],
+    "explanation": "Vertical writing shows pitch."
+   },
+   {
+    "id": "71bc342c97ae",
+    "type": "fill_blank",
+    "question": "The repetition of a swara in a higher pitch is called an ____.",
+    "answer": "octave",
+    "alternatives": [],
+    "explanation": "It is the eighth note from itself."
+   },
+   {
+    "id": "9b4d8d967ce4",
+    "type": "fill_blank",
+    "question": "The full name of the swara N is ____.",
+    "answer": "Nishadam",
+    "alternatives": [
+     "Nishadham"
+    ],
+    "explanation": "It is the seventh note going up."
+   },
+   {
+    "id": "472ca2d31800",
+    "type": "fill_blank",
+    "question": "The word Sapta means ____, so Saptaswaras are the notes of Indian music.",
+    "answer": "seven",
+    "alternatives": [],
+    "explanation": "Swaras means notes."
+   },
+   {
+    "id": "5c6aeb39f9e9",
+    "type": "match",
+    "question": "Match each swara with its full name.",
+    "left": [
+     "R",
+     "M",
+     "D",
+     "P"
+    ],
+    "right": [
+     "Rishabam",
+     "Madhyamam",
+     "Dhaivatham",
+     "Panchamam"
+    ],
+    "explanation": "The letters are the first letters of the names."
+   },
+   {
+    "id": "c84dfdd84c41",
+    "type": "match",
+    "question": "Match each word with its meaning.",
+    "left": [
+     "Sapta",
+     "Swara",
+     "Sthana",
+     "Octave"
+    ],
+    "right": [
+     "Seven",
+     "Note",
+     "Position",
+     "Same note, higher pitch"
+    ],
+    "explanation": "These words build saptaswaras and swarasthanas."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:2": {
+  "flashcards": [
+   {
+    "id": "1210a65c40c5",
+    "topic": "Arohanam",
+    "question": "What is arohanam?",
+    "answer": "The ascending order of notes.",
+    "tip": "The pitch increases as we go up."
+   },
+   {
+    "id": "457464a3aa09",
+    "topic": "Avarohanam",
+    "question": "What is avarohanam?",
+    "answer": "The descending order of notes.",
+    "tip": "The pitch decreases as we come down."
+   },
+   {
+    "id": "2889f9e4b679",
+    "topic": "Purvangam",
+    "question": "Which notes make up the purvangam?",
+    "answer": "S, R, G, M.",
+    "tip": "It is the first half of the octave."
+   },
+   {
+    "id": "5a7a7bf7dd42",
+    "topic": "Uthrangam",
+    "question": "Which notes make up the uthrangam?",
+    "answer": "P, D, N, S.",
+    "tip": "This S is the higher one, with a dot above it."
+   },
+   {
+    "id": "c5dcd60342ee",
+    "topic": "Shared note",
+    "question": "Which swara appears in both purvangam and uthrangam?",
+    "answer": "S.",
+    "tip": "In the uthrangam it is the higher octave S."
+   },
+   {
+    "id": "e6c890d33249",
+    "topic": "Lower Nishadam",
+    "question": "Which note falls just below the lower Shadjam?",
+    "answer": "Nishadam (N).",
+    "tip": "It is written with a dot below it."
+   },
+   {
+    "id": "0d0dcfa076d0",
+    "topic": "Trinity",
+    "question": "Who are the Trinity of Carnatic Music?",
+    "answer": "Tyagaraja, Muthuswami Dikshitar and Syama Sastri.",
+    "tip": "They were composers of the 18th century."
+   },
+   {
+    "id": "4af512ddb017",
+    "topic": "Trinity",
+    "question": "Where were all three of the Trinity born?",
+    "answer": "Tiruvarur, in Tamil Nadu.",
+    "tip": "All three share the same birthplace."
+   },
+   {
+    "id": "db4578564510",
+    "topic": "Tyagaraja",
+    "question": "In which language did Tyagaraja mainly compose?",
+    "answer": "Telugu.",
+    "tip": "Dikshitar composed mostly in Sanskrit."
+   },
+   {
+    "id": "6e1c655381cd",
+    "topic": "Tyagaraja",
+    "question": "What are the Pancharatna Kritis?",
+    "answer": "A famous group of five songs by Tyagaraja.",
+    "tip": "Pancha means five."
+   },
+   {
+    "id": "2a20776073f7",
+    "topic": "Dikshitar",
+    "question": "What is Muthuswami Dikshitar's mudra?",
+    "answer": "Guruguha.",
+    "tip": "His first composition also has the word Guruguho in it."
+   },
+   {
+    "id": "480f0a00180a",
+    "topic": "Syama Sastri",
+    "question": "What is Syama Sastri's mudra?",
+    "answer": "Syama Krishna.",
+    "tip": "Most of his songs praise Goddess Kamakshi."
+   },
+   {
+    "id": "34133fc237da",
+    "topic": "Syama Sastri",
+    "question": "Who was the eldest of the Trinity?",
+    "answer": "Syama Sastri.",
+    "tip": "The youngest was Muthuswami Dikshitar."
+   }
+  ],
+  "qa": [
+   {
+    "id": "053a0f8fed5b",
+    "topic": "Arohanam and avarohanam",
+    "question": "What is the difference between arohanam and avarohanam?",
+    "answer": "Arohanam is the ascending order of notes, S R G M P D N S, where the pitch increases. Avarohanam is the descending order, S N D P M G R S, where the pitch decreases."
+   },
+   {
+    "id": "ea37922b1cdd",
+    "topic": "Purvangam and uthrangam",
+    "question": "How is the octave divided into two halves?",
+    "answer": "The eight notes are divided into two halves of four notes each. The purvangam is the first four, S R G M. The uthrangam is the next four, P D N S."
+   },
+   {
+    "id": "0529b009c634",
+    "topic": "Tyagaraja",
+    "question": "What did Tyagaraja contribute to Carnatic music?",
+    "answer": "He standardised the kriti form and is noted for improvisation in sangatis. His famous songs include the Pancharatna Kritis, Utsava Sampradaya Kirtanas and Divyanama Kirtanas."
+   },
+   {
+    "id": "73ed441ba93a",
+    "topic": "Dikshitar",
+    "question": "Describe Muthuswami Dikshitar's compositions.",
+    "answer": "Most are in Sanskrit, and he is said to have composed around 450 to 500. They are known for rhyming lines in the lyrics, and he was the first to include a madhyama kala part."
+   },
+   {
+    "id": "6eb3aa3c3436",
+    "topic": "Syama Sastri",
+    "question": "What made Syama Sastri's style creative?",
+    "answer": "He combined notes with lyrics, called swara sahitya. He also used words where the syllable matches the note, called swarakshara. Most of his compositions praise Goddess Kamakshi."
+   }
+  ],
+  "questions": [
+   {
+    "id": "cdb351fad6c8",
+    "type": "mcq",
+    "question": "What happens to the pitch in the arohanam?",
+    "options": [
+     "It increases",
+     "It decreases",
+     "It stays the same",
+     "It stops"
+    ],
+    "correct_index": 0,
+    "explanation": "Arohanam goes up, so the pitch rises."
+   },
+   {
+    "id": "f057d6b5c595",
+    "type": "mcq",
+    "question": "Which of these is the avarohanam?",
+    "options": [
+     "P D N S",
+     "S R G M",
+     "S R G M P D N S",
+     "S N D P M G R S"
+    ],
+    "correct_index": 3,
+    "explanation": "The avarohanam comes down from the higher S."
+   },
+   {
+    "id": "c0ccd5e3d0ba",
+    "type": "mcq",
+    "question": "Who composed the Pancharatna Kritis?",
+    "options": [
+     "Muthuswami Dikshitar",
+     "Tyagaraja",
+     "Purandaradasa",
+     "Syama Sastri"
+    ],
+    "correct_index": 1,
+    "explanation": "They are a group of five songs by Tyagaraja."
+   },
+   {
+    "id": "1db0aedda732",
+    "type": "mcq",
+    "question": "Who was the youngest of the Trinity?",
+    "options": [
+     "Tyagaraja",
+     "Syama Sastri",
+     "Muthuswami Dikshitar",
+     "Arunagirinathar"
+    ],
+    "correct_index": 2,
+    "explanation": "Syama Sastri was the eldest."
+   },
+   {
+    "id": "cfe4994d3d7c",
+    "type": "mcq",
+    "question": "In which language are most of Dikshitar's compositions?",
+    "options": [
+     "Tamil",
+     "Telugu",
+     "Kannada",
+     "Sanskrit"
+    ],
+    "correct_index": 3,
+    "explanation": "Tyagaraja mainly used Telugu."
+   },
+   {
+    "id": "2b38bfb030ec",
+    "type": "mcq",
+    "question": "Which goddess do most of Syama Sastri's compositions praise?",
+    "options": [
+     "Meenakshi",
+     "Lakshmi",
+     "Kamakshi",
+     "Saraswati"
+    ],
+    "correct_index": 2,
+    "explanation": "Kamakshi is the Goddess of Kanchipuram."
+   },
+   {
+    "id": "6d752d7e4dea",
+    "type": "mcq",
+    "question": "How do we show the Nishadam below the lower Shadjam?",
+    "options": [
+     "A circle around it",
+     "A dot above it",
+     "A comma after it",
+     "A dot below it"
+    ],
+    "correct_index": 3,
+    "explanation": "A dot below marks the lower octave."
+   },
+   {
+    "id": "8af9b13f8b5a",
+    "type": "fill_blank",
+    "question": "The first four notes, S R G M, are called the ____.",
+    "answer": "purvangam",
+    "alternatives": [
+     "poorvangam"
+    ],
+    "explanation": "The next four are the uthrangam."
+   },
+   {
+    "id": "b2001a1c6896",
+    "type": "fill_blank",
+    "question": "The descending order of notes is called ____.",
+    "answer": "avarohanam",
+    "alternatives": [],
+    "explanation": "The ascending order is arohanam."
+   },
+   {
+    "id": "5d6a50a6936a",
+    "type": "fill_blank",
+    "question": "Two composers of the Trinity are Tyagaraja and Syama Sastri, and the third is Muthuswami ____.",
+    "answer": "Dikshitar",
+    "alternatives": [],
+    "explanation": "He was the youngest of the three."
+   },
+   {
+    "id": "c755892d73c0",
+    "type": "fill_blank",
+    "question": "The Trinity of Carnatic Music lived in the ____ century.",
+    "answer": "18th",
+    "alternatives": [
+     "eighteenth"
+    ],
+    "explanation": "All three were born in Tiruvarur."
+   },
+   {
+    "id": "733a5b9736c1",
+    "type": "match",
+    "question": "Match each composer with his mudra.",
+    "left": [
+     "Tyagaraja",
+     "Muthuswami Dikshitar",
+     "Syama Sastri"
+    ],
+    "right": [
+     "Tyagaraja",
+     "Guruguha",
+     "Syama Krishna"
+    ],
+    "explanation": "A mudra is a composer's signature."
+   },
+   {
+    "id": "a416d21d8d91",
+    "type": "match",
+    "question": "Match each term with its notes.",
+    "left": [
+     "Arohanam",
+     "Avarohanam",
+     "Purvangam",
+     "Uthrangam"
+    ],
+    "right": [
+     "S R G M P D N S",
+     "S N D P M G R S",
+     "S R G M",
+     "P D N S"
+    ],
+    "explanation": "The two halves together make the octave."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:3": {
+  "flashcards": [
+   {
+    "id": "f98642c5cd3e",
+    "topic": "S-P-S",
+    "question": "Which three notes do we practise together first?",
+    "answer": "S, P, S.",
+    "tip": "These are the two notes of the adhara sruti."
+   },
+   {
+    "id": "d11740f2c3a2",
+    "topic": "Aim",
+    "question": "What should we aim for while singing S-P-S?",
+    "answer": "To pitch each note correctly and steadily.",
+    "tip": "Sustain on each note."
+   },
+   {
+    "id": "ed8b6b377dc8",
+    "topic": "Tambura",
+    "question": "What must we always practise with?",
+    "answer": "The tambura.",
+    "tip": "It gives us the sruti to pitch every note."
+   },
+   {
+    "id": "5ee7ea8c4d45",
+    "topic": "Practice speed",
+    "question": "At what metronome speed is the practice audio given?",
+    "answer": "60 BPM.",
+    "tip": "That is 60 clicks in a minute."
+   },
+   {
+    "id": "7302f0eaf76d",
+    "topic": "Srutis",
+    "question": "In which two srutis are the practice tamburas given?",
+    "answer": "C (1 Kattai) and G# (5 ½ Kattai).",
+    "tip": "These are the common srutis for male and female singers."
+   },
+   {
+    "id": "1e5b173560df",
+    "topic": "Mastery",
+    "question": "What kind of practice helps us master anything?",
+    "answer": "Conscious and informed practice.",
+    "tip": "Listen carefully while you sing."
+   }
+  ],
+  "qa": [
+   {
+    "id": "3d2a03f7854c",
+    "topic": "S-P-S",
+    "question": "How should we practise singing S-P-S?",
+    "answer": "Play the tambura in a sruti that suits you. Sing S-P-S, sustaining on each note, and aim to pitch each one correctly and steadily."
+   },
+   {
+    "id": "03f89a9956b1",
+    "topic": "Tambura",
+    "question": "Why should we never practise without the tambura?",
+    "answer": "The tambura gives us the sruti. We use it to pitch every note in perfect alignment."
+   },
+   {
+    "id": "036cbdbcab39",
+    "topic": "Choosing a sruti",
+    "question": "What do you do before you start singing with the tambura?",
+    "answer": "Choose the sruti that is right for your voice. The practice tamburas are given in C (1 Kattai) and G# (5 ½ Kattai)."
+   }
+  ],
+  "questions": [
+   {
+    "id": "e5814e7c56aa",
+    "type": "mcq",
+    "question": "What does the tambura give us?",
+    "options": [
+     "The tala",
+     "The lyrics",
+     "The sruti",
+     "The tempo"
+    ],
+    "correct_index": 2,
+    "explanation": "We pitch all the notes to the sruti."
+   },
+   {
+    "id": "5a8f00b468bd",
+    "type": "mcq",
+    "question": "What should you do on each note of S-P-S?",
+    "options": [
+     "Whisper it",
+     "Sustain it steadily",
+     "Sing it as fast as you can",
+     "Skip every second one"
+    ],
+    "correct_index": 1,
+    "explanation": "The aim is a correct and steady pitch."
+   },
+   {
+    "id": "104fd86e6fa4",
+    "type": "mcq",
+    "question": "Which practice sruti is the same as 5 ½ Kattai?",
+    "options": [
+     "G#",
+     "D",
+     "A",
+     "C"
+    ],
+    "correct_index": 0,
+    "explanation": "C is 1 Kattai."
+   },
+   {
+    "id": "dea9511d4e46",
+    "type": "mcq",
+    "question": "Which of these should you never practise without?",
+    "options": [
+     "A friend",
+     "A drum",
+     "The tambura",
+     "A flute"
+    ],
+    "correct_index": 2,
+    "explanation": "All practice should be done with the tambura."
+   },
+   {
+    "id": "b93890bda0ac",
+    "type": "fill_blank",
+    "question": "We use the sruti given by the ____ to pitch every note correctly.",
+    "answer": "tambura",
+    "alternatives": [],
+    "explanation": "All practice should be done with it."
+   },
+   {
+    "id": "a354b74ce0a9",
+    "type": "fill_blank",
+    "question": "To master anything we need conscious and informed ____.",
+    "answer": "practice",
+    "alternatives": [],
+    "explanation": "Listening carefully is part of it."
+   },
+   {
+    "id": "6fde12f30091",
+    "type": "fill_blank",
+    "question": "The practice tamburas are given with a metronome at ____ BPM.",
+    "answer": "60",
+    "alternatives": [
+     "sixty"
+    ],
+    "explanation": "BPM means beats per minute."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:4": {
+  "flashcards": [
+   {
+    "id": "9de449d95042",
+    "topic": "Purpose",
+    "question": "What do swarasthana exercises help us do?",
+    "answer": "Sing in pitch and keep proper rhythm (tala).",
+    "tip": "Regular practice lets you hold notes for longer."
+   },
+   {
+    "id": "b5b312582733",
+    "topic": "Note lengths",
+    "question": "For how many beats do we hold each note in this exercise?",
+    "answer": "4, 2 and 1 beats.",
+    "tip": "We begin with the longest."
+   },
+   {
+    "id": "d92bfba510a0",
+    "topic": "Metronome",
+    "question": "What is a metronome?",
+    "answer": "A device that helps us keep time with regular clicks or flashes.",
+    "tip": "It gives a steady reference."
+   },
+   {
+    "id": "9be7322210c8",
+    "topic": "BPM",
+    "question": "What does BPM stand for?",
+    "answer": "Beats per minute.",
+    "tip": "It is how metronome speed is measured."
+   },
+   {
+    "id": "f750cff8c611",
+    "topic": "BPM",
+    "question": "How many clicks does a metronome give in a minute at 60 BPM?",
+    "answer": "60.",
+    "tip": "That is one click every second."
+   },
+   {
+    "id": "5da63699383b",
+    "topic": "Mechanical metronome",
+    "question": "How did you change the speed of a mechanical metronome?",
+    "answer": "By sliding a weight on its pendulum.",
+    "tip": "It was wound up and made a tick sound."
+   },
+   {
+    "id": "e49e620cccf7",
+    "topic": "Notation",
+    "question": "How do we write S held for 4 beats?",
+    "answer": "S , , ,",
+    "tip": "The note is one beat and each comma adds one."
+   },
+   {
+    "id": "d6e4178ae450",
+    "topic": "Notation",
+    "question": "How do we write S held for 2 beats?",
+    "answer": "S ,",
+    "tip": "One comma adds one beat."
+   },
+   {
+    "id": "4199386671a9",
+    "topic": "Raga",
+    "question": "In which raga is the swarasthana exercise sung?",
+    "answer": "Mayamalavagowla.",
+    "tip": "It is also the raga of Sarali Varisai."
+   },
+   {
+    "id": "19aa377025cb",
+    "topic": "Tala",
+    "question": "In which tala is the swarasthana exercise sung?",
+    "answer": "Adi tala.",
+    "tip": "Adi tala has 8 beats."
+   }
+  ],
+  "qa": [
+   {
+    "id": "56f160b3aadc",
+    "topic": "Purpose",
+    "question": "How do swarasthana exercises make us better singers?",
+    "answer": "They help us sing in pitch and keep proper rhythm. With regular and correct practice we can hold a pitch and stay aligned with the sruti for longer."
+   },
+   {
+    "id": "3102f26da1f7",
+    "topic": "Metronome",
+    "question": "How does a metronome help us?",
+    "answer": "It gives regular clicks at a set speed. This helps us keep a steady tempo, neither rushing nor dragging."
+   },
+   {
+    "id": "f3467edac093",
+    "topic": "Listening",
+    "question": "What should you listen to while practising?",
+    "answer": "Listen to the tambura, the metronome and your own voice. This improves your ability to sing in perfect alignment."
+   },
+   {
+    "id": "eab510050845",
+    "topic": "Old and new",
+    "question": "How are mechanical and digital metronomes different?",
+    "answer": "Mechanical ones were wind-up devices with a swinging pendulum that made a tick sound. Digital ones today can be apps on a mobile phone."
+   }
+  ],
+  "questions": [
+   {
+    "id": "2d8be24a2cc7",
+    "type": "mcq",
+    "question": "What is metronome speed measured in?",
+    "options": [
+     "Notes per song",
+     "Metres per second",
+     "Kattai",
+     "Beats per minute"
+    ],
+    "correct_index": 3,
+    "explanation": "BPM means beats per minute."
+   },
+   {
+    "id": "5e14e84a487f",
+    "type": "mcq",
+    "question": "What does \"S , , ,\" tell us to do?",
+    "options": [
+     "Rest for 3 beats",
+     "Sing S for 4 beats",
+     "Sing S for 3 beats",
+     "Sing S three times"
+    ],
+    "correct_index": 1,
+    "explanation": "The note itself counts as one beat."
+   },
+   {
+    "id": "4ee36cea4bb8",
+    "type": "mcq",
+    "question": "What does \"dragging\" mean in music?",
+    "options": [
+     "Slowing down",
+     "Singing louder",
+     "Speeding up",
+     "Singing higher"
+    ],
+    "correct_index": 0,
+    "explanation": "Rushing means speeding up."
+   },
+   {
+    "id": "0d4c3bf9f706",
+    "type": "mcq",
+    "question": "Which raga is used for the swarasthana exercise?",
+    "options": [
+     "Mayamalavagowla",
+     "Kalyani",
+     "Mohanam",
+     "Hamsadhwani"
+    ],
+    "correct_index": 0,
+    "explanation": "Sarali Varisai uses the same raga."
+   },
+   {
+    "id": "81e57a669d2c",
+    "type": "mcq",
+    "question": "What swings in a mechanical metronome?",
+    "options": [
+     "A pendulum",
+     "A drum",
+     "A string",
+     "A bell"
+    ],
+    "correct_index": 0,
+    "explanation": "A weight on the pendulum sets the speed."
+   },
+   {
+    "id": "dc708b026424",
+    "type": "fill_blank",
+    "question": "A ____ is a device that helps us keep time through periodic clicks.",
+    "answer": "metronome",
+    "alternatives": [],
+    "explanation": "Its speed is measured in BPM."
+   },
+   {
+    "id": "fd421a5abd59",
+    "type": "fill_blank",
+    "question": "Speeding up while singing is called ____.",
+    "answer": "rushing",
+    "alternatives": [],
+    "explanation": "Slowing down is called dragging."
+   },
+   {
+    "id": "dd987dfba14a",
+    "type": "fill_blank",
+    "question": "The swarasthana exercise is set to ____ tala.",
+    "answer": "Adi",
+    "alternatives": [],
+    "explanation": "It has 8 beats in a cycle."
+   },
+   {
+    "id": "b585a8c3aaea",
+    "type": "fill_blank",
+    "question": "Metronome speed is measured in beats per ____.",
+    "answer": "minute",
+    "alternatives": [],
+    "explanation": "This is written as BPM."
+   },
+   {
+    "id": "a4645e0908aa",
+    "type": "match",
+    "question": "Match each way of writing with its length.",
+    "left": [
+     "S",
+     "S ,",
+     "S , ,",
+     "S , , ,"
+    ],
+    "right": [
+     "1 beat",
+     "2 beats",
+     "3 beats",
+     "4 beats"
+    ],
+    "explanation": "Each comma adds one beat to the note."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:5": {
+  "flashcards": [
+   {
+    "id": "a7bb426c563e",
+    "topic": "Purandaradasa",
+    "question": "Who is the \"Father of Carnatic Music\"?",
+    "answer": "Purandaradasa.",
+    "tip": "He composed Sarali Varisai."
+   },
+   {
+    "id": "e837bd236ed9",
+    "topic": "Purandaradasa",
+    "question": "How many songs is Purandaradasa said to have composed?",
+    "answer": "Over 4,75,000.",
+    "tip": "Some are still loved and sung today."
+   },
+   {
+    "id": "4ec11a103513",
+    "topic": "Purandaradasa",
+    "question": "What is Purandaradasa's mudra?",
+    "answer": "Purandara Vittala.",
+    "tip": "A mudra is a composer's signature."
+   },
+   {
+    "id": "4fa4e6b1aceb",
+    "topic": "Purandaradasa",
+    "question": "How are Purandaradasa's songs described?",
+    "answer": "Simple, yet full of wisdom and devotion.",
+    "tip": "That is why people still sing them."
+   },
+   {
+    "id": "8b8b05f33014",
+    "topic": "Abhyasa Gana",
+    "question": "What is Abhyasa Gana?",
+    "answer": "The fundamental lessons of Carnatic music.",
+    "tip": "Purandaradasa formalised them."
+   },
+   {
+    "id": "cc5fdfe42b89",
+    "topic": "Sarali Varisai",
+    "question": "What is Sarali Varisai?",
+    "answer": "A systematic set of exercises traditionally taught as a student's first lesson.",
+    "tip": "It is also called Swaravali."
+   },
+   {
+    "id": "75190a5869a4",
+    "topic": "Sarali Varisai",
+    "question": "In which raga is Sarali Varisai sung?",
+    "answer": "Mayamalavagowla.",
+    "tip": "The swarasthana exercise uses the same raga."
+   },
+   {
+    "id": "09e47b4fc0e6",
+    "topic": "Sarali Varisai",
+    "question": "In which tala is Sarali Varisai sung?",
+    "answer": "Adi tala.",
+    "tip": "It has eight beats."
+   }
+  ],
+  "qa": [
+   {
+    "id": "8f29cbda1252",
+    "topic": "Sarali Varisai",
+    "question": "What is Sarali Varisai and why do we learn it?",
+    "answer": "It is a systematic set of exercises with swara patterns in ascending and descending order. It is traditionally the first lesson, and it helps us improve our sruti and sing in rhythm."
+   },
+   {
+    "id": "dfcc4b49d19a",
+    "topic": "Purandaradasa",
+    "question": "Why is Purandaradasa so important to Carnatic music?",
+    "answer": "He is called the Father of Carnatic Music. He composed over 4,75,000 songs and formalised the fundamental lessons such as Swaravali, Alankaras and Gitams."
+   },
+   {
+    "id": "a424f9c8f0fd",
+    "topic": "Raga and tala",
+    "question": "In which raga and tala is Sarali Varisai sung, and who composed it?",
+    "answer": "It is sung in Mayamalavagowla raga and Adi tala. It was composed by Sri Purandaradasa."
+   }
+  ],
+  "questions": [
+   {
+    "id": "1aee72164704",
+    "type": "mcq",
+    "question": "Who composed Sarali Varisai?",
+    "options": [
+     "Syama Sastri",
+     "Tyagaraja",
+     "Purandaradasa",
+     "Arunagirinathar"
+    ],
+    "correct_index": 2,
+    "explanation": "He is called the Father of Carnatic Music."
+   },
+   {
+    "id": "c6722fd9af30",
+    "type": "mcq",
+    "question": "Which of these is one of the lessons Purandaradasa formalised?",
+    "options": [
+     "Pancharatna Kritis",
+     "Alankaras",
+     "Thirupugazh",
+     "Tevaram"
+    ],
+    "correct_index": 1,
+    "explanation": "Swaravali, Alankaras and Gitams are his lessons."
+   },
+   {
+    "id": "73863f98841d",
+    "type": "mcq",
+    "question": "When is Sarali Varisai traditionally taught?",
+    "options": [
+     "Only to experts",
+     "As the first lesson",
+     "After all the songs",
+     "At the end of the course"
+    ],
+    "correct_index": 1,
+    "explanation": "It is where students traditionally begin."
+   },
+   {
+    "id": "e00928463120",
+    "type": "mcq",
+    "question": "What is Purandara Vittala?",
+    "options": [
+     "An instrument",
+     "Purandaradasa's mudra",
+     "A raga",
+     "A tala"
+    ],
+    "correct_index": 1,
+    "explanation": "It is his signature in his songs."
+   },
+   {
+    "id": "46ae868c0303",
+    "type": "mcq",
+    "question": "What does Sarali Varisai contain?",
+    "options": [
+     "Stories about composers",
+     "Only long songs",
+     "Swara patterns going up and down",
+     "Drum lessons"
+    ],
+    "correct_index": 2,
+    "explanation": "The patterns improve sruti and rhythm."
+   },
+   {
+    "id": "072fa99ccbb7",
+    "type": "fill_blank",
+    "question": "Sarali Varisai is rendered in the raga ____.",
+    "answer": "Mayamalavagowla",
+    "alternatives": [
+     "Mayamalavagowlai",
+     "Mayamalavagaula"
+    ],
+    "explanation": "Its tala is Adi."
+   },
+   {
+    "id": "f2e282d37683",
+    "type": "fill_blank",
+    "question": "Purandaradasa is known as the ____ of Carnatic Music.",
+    "answer": "Father",
+    "alternatives": [],
+    "explanation": "He formalised its fundamental lessons."
+   },
+   {
+    "id": "27e6aad65abc",
+    "type": "fill_blank",
+    "question": "The fundamental lessons of Carnatic music are called ____ Gana.",
+    "answer": "Abhyasa",
+    "alternatives": [],
+    "explanation": "Abhyasa means practice."
+   },
+   {
+    "id": "a1ec25774709",
+    "type": "match",
+    "question": "Match each item with its description.",
+    "left": [
+     "Purandaradasa",
+     "Purandara Vittala",
+     "Mayamalavagowla",
+     "Adi"
+    ],
+    "right": [
+     "Father of Carnatic Music",
+     "His mudra",
+     "Raga of Sarali Varisai",
+     "Tala of Sarali Varisai"
+    ],
+    "explanation": "These are the key facts about Sarali Varisai."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:6": {
+  "flashcards": [
+   {
+    "id": "a13b528bf4c0",
+    "topic": "Purpose",
+    "question": "What do the basic swara patterns improve?",
+    "answer": "Pitching the swarasthanas in relation to S.",
+    "tip": "S is the note we always come back to."
+   },
+   {
+    "id": "3df2acb8fcd8",
+    "topic": "How many",
+    "question": "How many exercises are there in the basic swara patterns?",
+    "answer": "Four.",
+    "tip": "Ascending, descending, in twos and in fours."
+   },
+   {
+    "id": "4eea2e882de0",
+    "topic": "Two note exercises",
+    "question": "What changes in the two note exercises?",
+    "answer": "The distance between S and the other swara increases.",
+    "tip": "S alternates with each swara in turn."
+   },
+   {
+    "id": "a0bd87f03ac0",
+    "topic": "Twos",
+    "question": "How does the arohanam go when sung in twos?",
+    "answer": "SR GM PD NS.",
+    "tip": "Two neighbouring swaras are sung together."
+   },
+   {
+    "id": "5cef15e59535",
+    "topic": "Twos",
+    "question": "How does the avarohanam go when sung in twos?",
+    "answer": "SN DP MG RS.",
+    "tip": "It is the descending order in pairs."
+   },
+   {
+    "id": "50f22f7f9d38",
+    "topic": "Fours",
+    "question": "How does the arohanam go when sung in fours?",
+    "answer": "SRGM PDNS.",
+    "tip": "These are the purvangam and the uthrangam."
+   },
+   {
+    "id": "693fc6187744",
+    "topic": "Fours",
+    "question": "How does the avarohanam go when sung in fours?",
+    "answer": "SNDP MGRS.",
+    "tip": "It is the descending order in two groups."
+   }
+  ],
+  "qa": [
+   {
+    "id": "cb3eec6ec1d0",
+    "topic": "Two note exercises",
+    "question": "How do the first two exercises work?",
+    "answer": "S alternates with each of the other swaras. The distance between S and the other swara keeps increasing, first in ascending order and then in descending order."
+   },
+   {
+    "id": "9f27b66c45c8",
+    "topic": "Twos and fours",
+    "question": "What do we practise in the last two exercises?",
+    "answer": "We sing successive swaras in groups of two and in groups of four, in both the arohanam and the avarohanam."
+   },
+   {
+    "id": "8093b248543d",
+    "topic": "Purpose",
+    "question": "Why do we keep returning to S in these patterns?",
+    "answer": "These exercises improve our pitching of each swarasthana in relation to S. Coming back to S lets us feel the distance to every other swara."
+   }
+  ],
+  "questions": [
+   {
+    "id": "0317143baa8c",
+    "type": "mcq",
+    "question": "In the ascending exercises, each swara alternates with which note?",
+    "options": [
+     "M",
+     "N",
+     "S",
+     "P"
+    ],
+    "correct_index": 2,
+    "explanation": "They train pitching in relation to S."
+   },
+   {
+    "id": "1950bf8e69b3",
+    "type": "mcq",
+    "question": "Which of these is the arohanam in twos?",
+    "options": [
+     "SRGM PDNS",
+     "SR GM PD NS",
+     "SN DP MG RS",
+     "SP SP SP SP"
+    ],
+    "correct_index": 1,
+    "explanation": "Twos means two neighbouring swaras together."
+   },
+   {
+    "id": "cab49a172a9d",
+    "type": "mcq",
+    "question": "Which of these is the avarohanam in fours?",
+    "options": [
+     "SNDP MGRS",
+     "SR GM PD NS",
+     "SRGM PDNS",
+     "SN DP MG RS"
+    ],
+    "correct_index": 0,
+    "explanation": "The avarohanam is the descending order."
+   },
+   {
+    "id": "4d969cecdac0",
+    "type": "mcq",
+    "question": "In the two note exercises, what grows step by step?",
+    "options": [
+     "The distance from S",
+     "The loudness",
+     "The number of beats",
+     "The number of songs"
+    ],
+    "correct_index": 0,
+    "explanation": "Each swara is further from S than the last."
+   },
+   {
+    "id": "64443eb8dfca",
+    "type": "fill_blank",
+    "question": "The basic swara patterns improve swarasthana pitching in relation to the note ____.",
+    "answer": "Shadjam",
+    "alternatives": [],
+    "explanation": "Shadjam, or S, is the foundation note."
+   },
+   {
+    "id": "c6aaea6a070d",
+    "type": "fill_blank",
+    "question": "There are ____ exercises in the basic swara patterns.",
+    "answer": "four",
+    "alternatives": [
+     "4"
+    ],
+    "explanation": "Ascending, descending, in twos and in fours."
+   },
+   {
+    "id": "4a36e7350c07",
+    "type": "fill_blank",
+    "question": "Singing SR GM PD NS is the arohanam in ____.",
+    "answer": "twos",
+    "alternatives": [
+     "2s"
+    ],
+    "explanation": "SRGM PDNS is the arohanam in fours."
+   },
+   {
+    "id": "7609ae03c818",
+    "type": "match",
+    "question": "Match each pattern with its name.",
+    "left": [
+     "SR GM PD NS",
+     "SN DP MG RS",
+     "SRGM PDNS",
+     "SNDP MGRS"
+    ],
+    "right": [
+     "Arohanam in twos",
+     "Avarohanam in twos",
+     "Arohanam in fours",
+     "Avarohanam in fours"
+    ],
+    "explanation": "Arohanam goes up and avarohanam comes down."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:7": {
+  "flashcards": [
+   {
+    "id": "f323feddc5ab",
+    "topic": "Purpose",
+    "question": "What do the arohanam swarasthana exercises strengthen?",
+    "answer": "Singing the arohanam, pitching the swarasthanas, and skipping to and from S.",
+    "tip": "Skipping means jumping straight to a note."
+   },
+   {
+    "id": "3fee3e94f81d",
+    "topic": "Exercise for G",
+    "question": "How does the exercise for G go up to G?",
+    "answer": "S R G.",
+    "tip": "After that we skip straight from S to G."
+   },
+   {
+    "id": "c2f557f9e406",
+    "topic": "Exercise for P",
+    "question": "How does the exercise for P begin?",
+    "answer": "S R G M P.",
+    "tip": "Next comes the skip S P."
+   },
+   {
+    "id": "2d7ec9e14253",
+    "topic": "Exercise for M",
+    "question": "What is the skip in the exercise for M?",
+    "answer": "S M.",
+    "tip": "First we climb S R G M."
+   },
+   {
+    "id": "4cabaf1d6eaa",
+    "topic": "Pattern",
+    "question": "How does every one of these exercises end?",
+    "answer": "By coming back to S.",
+    "tip": "For example, the exercise for G ends with G S."
+   },
+   {
+    "id": "b3c71b4c421e",
+    "topic": "Longest",
+    "question": "Which exercise climbs the whole arohanam?",
+    "answer": "The exercise for the higher S.",
+    "tip": "It goes S R G M P D N S."
+   }
+  ],
+  "qa": [
+   {
+    "id": "64eb3a663585",
+    "topic": "Pattern",
+    "question": "Describe the pattern used in these exercises, with an example.",
+    "answer": "We climb from S to the chosen swara, skip straight from S to it, repeat it, and return to S. For G it is S R G, S G, G, G S."
+   },
+   {
+    "id": "1160de9c721e",
+    "topic": "Purpose",
+    "question": "How do these exercises help a singer?",
+    "answer": "They strengthen the arohanam, improve the pitching of each swarasthana, and train us to skip to and from S."
+   },
+   {
+    "id": "25ad5740efaf",
+    "topic": "Skipping",
+    "question": "What is the difference between S R G M P and S P?",
+    "answer": "In S R G M P we climb step by step through every swara. In S P we skip straight from S to P."
+   }
+  ],
+  "questions": [
+   {
+    "id": "616af0424d13",
+    "type": "mcq",
+    "question": "Which exercise goes S R G M, S M, M, M S?",
+    "options": [
+     "The exercise for G",
+     "The exercise for P",
+     "The exercise for R",
+     "The exercise for M"
+    ],
+    "correct_index": 3,
+    "explanation": "It climbs to M and then skips from S to M."
+   },
+   {
+    "id": "b1443b1bdcbf",
+    "type": "mcq",
+    "question": "How does the exercise for D climb?",
+    "options": [
+     "S D N S",
+     "S G P D",
+     "S N D",
+     "S R G M P D"
+    ],
+    "correct_index": 3,
+    "explanation": "It goes through every swara up to D."
+   },
+   {
+    "id": "5b474c6cfee9",
+    "type": "mcq",
+    "question": "What do we skip to and from in these exercises?",
+    "options": [
+     "P",
+     "S",
+     "N",
+     "M"
+    ],
+    "correct_index": 1,
+    "explanation": "Every skip starts from S or returns to it."
+   },
+   {
+    "id": "4bbed14e88e8",
+    "type": "mcq",
+    "question": "In which order of notes are these exercises?",
+    "options": [
+     "Ascending",
+     "Descending",
+     "Backwards from N",
+     "Random"
+    ],
+    "correct_index": 0,
+    "explanation": "Arohanam is the ascending order."
+   },
+   {
+    "id": "4320f68d3a3a",
+    "type": "fill_blank",
+    "question": "In the exercise for P, we first climb step by step and then skip straight from S to ____.",
+    "answer": "Panchamam",
+    "alternatives": [],
+    "explanation": "P is the letter for Panchamam."
+   },
+   {
+    "id": "0e98cbef1b3e",
+    "type": "fill_blank",
+    "question": "These exercises strengthen singing in the ____, or ascending order.",
+    "answer": "arohanam",
+    "alternatives": [],
+    "explanation": "The next set is for the avarohanam."
+   },
+   {
+    "id": "20baeb81bbb9",
+    "type": "fill_blank",
+    "question": "Every arohanam swarasthana exercise ends by returning to the note ____.",
+    "answer": "Shadjam",
+    "alternatives": [],
+    "explanation": "For example, G S or P S."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:8": {
+  "flashcards": [
+   {
+    "id": "b7b0874e7e9c",
+    "topic": "Purpose",
+    "question": "What do the avarohanam swarasthana exercises strengthen?",
+    "answer": "Singing the avarohanam, pitching the swarasthanas, and skipping to and from S.",
+    "tip": "Avarohanam is the descending order."
+   },
+   {
+    "id": "2401ca0700d4",
+    "topic": "Start",
+    "question": "From which note do these exercises start coming down?",
+    "answer": "The higher S.",
+    "tip": "The first step down is N."
+   },
+   {
+    "id": "c1a66441f666",
+    "topic": "Exercise for D",
+    "question": "How does the exercise for D come down to D?",
+    "answer": "S N D.",
+    "tip": "After that we skip from S to D."
+   },
+   {
+    "id": "eeb2aab5506e",
+    "topic": "Exercise for P",
+    "question": "How does the exercise for P come down to P?",
+    "answer": "S N D P.",
+    "tip": "Next comes the skip S P."
+   },
+   {
+    "id": "c32383354f3b",
+    "topic": "Exercise for G",
+    "question": "How does the exercise for G come down to G?",
+    "answer": "S N D P M G.",
+    "tip": "Next comes the skip S G."
+   },
+   {
+    "id": "b52bd7a80b85",
+    "topic": "Longest",
+    "question": "Which exercise comes down the whole avarohanam?",
+    "answer": "The exercise for the lower S.",
+    "tip": "It goes S N D P M G R S."
+   }
+  ],
+  "qa": [
+   {
+    "id": "9aa1bc99e81e",
+    "topic": "Pattern",
+    "question": "Describe the pattern used in these exercises, with an example.",
+    "answer": "We come down from the higher S to the chosen swara, skip straight from S to it, repeat it, and return to S. For D it is S N D, S D, D, D S."
+   },
+   {
+    "id": "74e768fae0e8",
+    "topic": "Compare",
+    "question": "How are these different from the arohanam swarasthana exercises?",
+    "answer": "The arohanam exercises climb up to each swara in ascending order. These come down to each swara from the higher S in descending order. Both train us to skip to and from S."
+   },
+   {
+    "id": "e6a945ded02e",
+    "topic": "Purpose",
+    "question": "How do these exercises help a singer?",
+    "answer": "They strengthen the avarohanam, improve the pitching of each swarasthana, and train us to skip to and from S."
+   }
+  ],
+  "questions": [
+   {
+    "id": "687abff99639",
+    "type": "mcq",
+    "question": "Which exercise goes S N D P M, S M, M, M S?",
+    "options": [
+     "The exercise for M",
+     "The exercise for G",
+     "The exercise for D",
+     "The exercise for P"
+    ],
+    "correct_index": 0,
+    "explanation": "It comes down to M and then skips from S to M."
+   },
+   {
+    "id": "ca11fc1629ec",
+    "type": "mcq",
+    "question": "Which swara is reached first when coming down from the higher S?",
+    "options": [
+     "N",
+     "R",
+     "D",
+     "P"
+    ],
+    "correct_index": 0,
+    "explanation": "The avarohanam begins S N D P."
+   },
+   {
+    "id": "4fabc8897d43",
+    "type": "mcq",
+    "question": "How does the exercise for R come down?",
+    "options": [
+     "S R",
+     "S G R",
+     "S N D P M G R",
+     "S R G M P D N"
+    ],
+    "correct_index": 2,
+    "explanation": "It goes through every swara down to R."
+   },
+   {
+    "id": "8d52427b11f7",
+    "type": "mcq",
+    "question": "In which order of notes are these exercises?",
+    "options": [
+     "Descending",
+     "Ascending",
+     "In twos",
+     "Random"
+    ],
+    "correct_index": 0,
+    "explanation": "Avarohanam is the descending order."
+   },
+   {
+    "id": "d995bea4f46f",
+    "type": "fill_blank",
+    "question": "The exercise for D comes down S N D and then skips from S to ____.",
+    "answer": "Dhaivatham",
+    "alternatives": [
+     "Dhaivatam"
+    ],
+    "explanation": "D is the letter for Dhaivatham."
+   },
+   {
+    "id": "d4b31e93bda7",
+    "type": "fill_blank",
+    "question": "These exercises strengthen singing in the ____, or descending order.",
+    "answer": "avarohanam",
+    "alternatives": [],
+    "explanation": "The arohanam is the ascending order."
+   },
+   {
+    "id": "f9d9c6c28ddc",
+    "type": "fill_blank",
+    "question": "Coming down from the higher S, the first note we reach is ____.",
+    "answer": "Nishadam",
+    "alternatives": [
+     "Nishadham"
+    ],
+    "explanation": "The avarohanam begins S N D P."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:9": {
+  "flashcards": [
+   {
+    "id": "8ee6b8ef4a9e",
+    "topic": "Three notes",
+    "question": "How many notes do we work with at a time in these exercises?",
+    "answer": "Three.",
+    "tip": "A middle note, its upper note and its lower note."
+   },
+   {
+    "id": "223717f349dc",
+    "topic": "Middle note",
+    "question": "Which note do we sing first?",
+    "answer": "The middle note.",
+    "tip": "Then the upper note and the lower note."
+   },
+   {
+    "id": "0e884af27bf4",
+    "topic": "Middle note",
+    "question": "Through which note do we understand the upper and lower notes?",
+    "answer": "The middle note.",
+    "tip": "It gives the other two their context."
+   },
+   {
+    "id": "b4cf0b3cf105",
+    "topic": "S in the middle",
+    "question": "With S as the middle note, what are the upper and lower notes?",
+    "answer": "R is the upper note and N is the lower note.",
+    "tip": "N here is the one below the lower S."
+   },
+   {
+    "id": "e3a56fef57a8",
+    "topic": "P in the middle",
+    "question": "With P as the middle note, what are the upper and lower notes?",
+    "answer": "D is the upper note and M is the lower note.",
+    "tip": "They are its neighbours in the raga."
+   },
+   {
+    "id": "f24089f2c51e",
+    "topic": "Roman numerals",
+    "question": "How is the middle note shown in the tables?",
+    "answer": "With a Roman numeral.",
+    "tip": "I is S and VII is N."
+   },
+   {
+    "id": "42829319e63b",
+    "topic": "Roman numerals",
+    "question": "Which swara is Roman numeral V?",
+    "answer": "P.",
+    "tip": "Count S, R, G, M, P."
+   },
+   {
+    "id": "92b832b3c058",
+    "topic": "Roman numerals",
+    "question": "Which Roman numeral stands for M?",
+    "answer": "IV.",
+    "tip": "M is the fourth swara."
+   },
+   {
+    "id": "c59c8f5e2169",
+    "topic": "Gamakas",
+    "question": "What helps us explore the full form of ragas in later grades?",
+    "answer": "Gamakas.",
+    "tip": "The songs in this grade use only the swarasthanas."
+   }
+  ],
+  "qa": [
+   {
+    "id": "a97069db172c",
+    "topic": "Three notes",
+    "question": "What are the three note exercises?",
+    "answer": "We take any note as the middle note, together with the note above it and the note below it in the raga. We sing the middle note first and then the upper and lower notes."
+   },
+   {
+    "id": "f90d66d2e6f5",
+    "topic": "Purpose",
+    "question": "How do the three note exercises help us?",
+    "answer": "They help us focus on pitching three notes correctly at a time. They also show each note in the context of the notes around it."
+   },
+   {
+    "id": "2e67694570ec",
+    "topic": "Jumbled notes",
+    "question": "Why do we also practise with jumbled middle notes?",
+    "answer": "In the first table the middle notes go in order from S to N. Jumbling them gives further practice, because we must find each middle note without following the order."
+   }
+  ],
+  "questions": [
+   {
+    "id": "58d2f19a6987",
+    "type": "mcq",
+    "question": "With G as the middle note, which is the upper note?",
+    "options": [
+     "P",
+     "R",
+     "S",
+     "M"
+    ],
+    "correct_index": 3,
+    "explanation": "The upper note is the next one up from G."
+   },
+   {
+    "id": "931653c28d29",
+    "type": "mcq",
+    "question": "With R as the middle note, which is the lower note?",
+    "options": [
+     "G",
+     "M",
+     "S",
+     "N"
+    ],
+    "correct_index": 2,
+    "explanation": "The lower note is the one just below R."
+   },
+   {
+    "id": "1f0e8a548c48",
+    "type": "mcq",
+    "question": "Which Roman numeral stands for D?",
+    "options": [
+     "VI",
+     "V",
+     "IV",
+     "VII"
+    ],
+    "correct_index": 0,
+    "explanation": "D is the sixth swara."
+   },
+   {
+    "id": "f3749abac605",
+    "type": "mcq",
+    "question": "Which swara does Roman numeral III stand for?",
+    "options": [
+     "G",
+     "P",
+     "R",
+     "M"
+    ],
+    "correct_index": 0,
+    "explanation": "Count S, R, G."
+   },
+   {
+    "id": "d3af123eb947",
+    "type": "mcq",
+    "question": "Which note can be the middle note?",
+    "options": [
+     "Only N",
+     "Any note",
+     "Only S",
+     "Only P"
+    ],
+    "correct_index": 1,
+    "explanation": "A three note table can be made with any note in the middle."
+   },
+   {
+    "id": "f80287e9e157",
+    "type": "fill_blank",
+    "question": "In a three note exercise we sing the ____ note first.",
+    "answer": "middle",
+    "alternatives": [],
+    "explanation": "Then we sing the upper and lower notes."
+   },
+   {
+    "id": "5970f6bc186f",
+    "type": "fill_blank",
+    "question": "With D as the middle note, the upper note is ____.",
+    "answer": "Nishadam",
+    "alternatives": [
+     "Nishadham"
+    ],
+    "explanation": "The lower note is P."
+   },
+   {
+    "id": "ae6180f9fe66",
+    "type": "fill_blank",
+    "question": "The swara N is shown by the Roman numeral ____.",
+    "answer": "VII",
+    "alternatives": [],
+    "explanation": "N is the seventh swara."
+   },
+   {
+    "id": "d60dc13f1415",
+    "type": "match",
+    "question": "Match each Roman numeral with its swara.",
+    "left": [
+     "I",
+     "II",
+     "IV",
+     "VI"
+    ],
+    "right": [
+     "S",
+     "R",
+     "M",
+     "D"
+    ],
+    "explanation": "They number the swaras from S to N."
+   },
+   {
+    "id": "3cd5f4148170",
+    "type": "match",
+    "question": "Match each middle note with its upper and lower notes.",
+    "left": [
+     "S",
+     "R",
+     "M",
+     "N"
+    ],
+    "right": [
+     "R above, N below",
+     "G above, S below",
+     "P above, G below",
+     "S above, D below"
+    ],
+    "explanation": "They are the neighbours of the middle note."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:10": {
+  "flashcards": [
+   {
+    "id": "a663f5484a46",
+    "topic": "Songs",
+    "question": "In which raga are the four songs of this course?",
+    "answer": "Mayamalavagowla.",
+    "tip": "It is the raga of Sarali Varisai too."
+   },
+   {
+    "id": "f254df5fd2c9",
+    "topic": "Padamalar Panivom",
+    "question": "In praise of whom is Padamalar Panivom?",
+    "answer": "Lord Ganesha.",
+    "tip": "It is the first song we learn."
+   },
+   {
+    "id": "b8be2a4fdf5d",
+    "topic": "Padamalar Panivom",
+    "question": "Who wrote and composed Padamalar Panivom?",
+    "answer": "Ramesh Vinayakam.",
+    "tip": "It is a fun and easy song to follow."
+   },
+   {
+    "id": "b82dd6b6017b",
+    "topic": "Padamalar Panivom",
+    "question": "In which tala is Padamalar Panivom set?",
+    "answer": "Adi tala.",
+    "tip": "Adi tala has eight beats."
+   },
+   {
+    "id": "c49d2c5aa170",
+    "topic": "Swarakshara",
+    "question": "What is a swarakshara?",
+    "answer": "A syllable of the lyrics that is the same as the swara it is sung on.",
+    "tip": "Padamalar Panivom has many of them."
+   },
+   {
+    "id": "e06940e705f5",
+    "topic": "Thirupugazh",
+    "question": "What is Thirupugazh?",
+    "answer": "A Tamil literary work known for its lyrical and rhythmic beauty.",
+    "tip": "It praises Lord Muruga."
+   },
+   {
+    "id": "0a4e542df5f1",
+    "topic": "Thirupugazh",
+    "question": "Who wrote Thirupugazh?",
+    "answer": "Saint Arunagirinathar.",
+    "tip": "He was a devoted poet of Lord Muruga."
+   },
+   {
+    "id": "b9b831f3f352",
+    "topic": "Arunagirinathar",
+    "question": "When and where did Arunagirinathar live?",
+    "answer": "In Tiruvannamalai, during the 15th century.",
+    "tip": "He was a great poet and a saint."
+   },
+   {
+    "id": "df54310b5568",
+    "topic": "Sandham",
+    "question": "What is sandham?",
+    "answer": "The unique rhythmic patterns to which Arunagirinathar set his hymns.",
+    "tip": "They set his poems apart from other works."
+   },
+   {
+    "id": "f66d7460a6ac",
+    "topic": "Arunagirinathar",
+    "question": "Name one work by Arunagirinathar other than Thirupugazh.",
+    "answer": "Kandar Anubhuti.",
+    "tip": "Kandar Alangaram and Vel Virutham are also his."
+   }
+  ],
+  "qa": [
+   {
+    "id": "9fc55a06e9a3",
+    "topic": "Singing songs",
+    "question": "What does singing songs do for us?",
+    "answer": "It gives happiness to the singer and the listeners. It makes our minds happy, calm and delightful, because songs can express different emotions and feelings."
+   },
+   {
+    "id": "6fdd6b33b981",
+    "topic": "Padamalar Panivom",
+    "question": "What is special about the lyrics of Padamalar Panivom?",
+    "answer": "They contain many swaraksharas, which are syllables that are the same as the swara. The song praises Lord Ganesha and was written and composed by Ramesh Vinayakam."
+   },
+   {
+    "id": "d0b1b50beec2",
+    "topic": "Arunagirinathar",
+    "question": "Who was Arunagirinathar?",
+    "answer": "He was a saint and a great poet who lived in Tiruvannamalai during the 15th century. He was devoted to Lord Muruga and wrote Thirupugazh, among other works."
+   },
+   {
+    "id": "b65ca495bf85",
+    "topic": "Thirupugazh",
+    "question": "What makes Thirupugazh different from other works?",
+    "answer": "It is known for unique rhythmic patterns called sandham. It speaks of religious, moral and philosophical knowledge, in praise of Lord Muruga."
+   }
+  ],
+  "questions": [
+   {
+    "id": "8e51f723fe9a",
+    "type": "mcq",
+    "question": "Which song praises Lord Ganesha?",
+    "options": [
+     "Iravu Pagar",
+     "Geetha Vinodha",
+     "Kumara Gurupara",
+     "Padamalar Panivom"
+    ],
+    "correct_index": 3,
+    "explanation": "The other three are Thirupugazh songs."
+   },
+   {
+    "id": "ce19e4186ff6",
+    "type": "mcq",
+    "question": "In praise of whom was Thirupugazh written?",
+    "options": [
+     "Lord Muruga",
+     "Lord Ganesha",
+     "Goddess Kamakshi",
+     "Lord Rama"
+    ],
+    "correct_index": 0,
+    "explanation": "Arunagirinathar was devoted to Lord Muruga."
+   },
+   {
+    "id": "acbe2df470d9",
+    "type": "mcq",
+    "question": "In which century did Arunagirinathar live?",
+    "options": [
+     "20th",
+     "18th",
+     "15th",
+     "12th"
+    ],
+    "correct_index": 2,
+    "explanation": "He lived in Tiruvannamalai."
+   },
+   {
+    "id": "a0437c947af4",
+    "type": "mcq",
+    "question": "In which language is Thirupugazh written?",
+    "options": [
+     "Kannada",
+     "Telugu",
+     "Sanskrit",
+     "Tamil"
+    ],
+    "correct_index": 3,
+    "explanation": "It is a Tamil literary work."
+   },
+   {
+    "id": "1167ab34e6ed",
+    "type": "mcq",
+    "question": "What are the rhythmic patterns of Arunagirinathar's hymns called?",
+    "options": [
+     "Slur",
+     "Sandham",
+     "Kattai",
+     "Mudra"
+    ],
+    "correct_index": 1,
+    "explanation": "Sandham sets his poems apart."
+   },
+   {
+    "id": "0c47edea1b65",
+    "type": "mcq",
+    "question": "Which of these is a work by Arunagirinathar?",
+    "options": [
+     "Sarali Varisai",
+     "Kandar Alangaram",
+     "Pancharatna Kritis",
+     "Divyanama Kirtanas"
+    ],
+    "correct_index": 1,
+    "explanation": "Pancharatna Kritis and Divyanama Kirtanas are by Tyagaraja."
+   },
+   {
+    "id": "5154cbb2f5f9",
+    "type": "fill_blank",
+    "question": "Padamalar Panivom was written and composed by Ramesh ____.",
+    "answer": "Vinayakam",
+    "alternatives": [],
+    "explanation": "It is in praise of Lord Ganesha."
+   },
+   {
+    "id": "24040a3503fe",
+    "type": "fill_blank",
+    "question": "Thirupugazh was written by Saint ____.",
+    "answer": "Arunagirinathar",
+    "alternatives": [],
+    "explanation": "He lived in Tiruvannamalai."
+   },
+   {
+    "id": "d7335035f2c3",
+    "type": "fill_blank",
+    "question": "A lyric syllable that is the same as its swara is called a ____.",
+    "answer": "swarakshara",
+    "alternatives": [
+     "swaraksharam"
+    ],
+    "explanation": "Padamalar Panivom has many of them."
+   },
+   {
+    "id": "8b2f49e6a2b2",
+    "type": "fill_blank",
+    "question": "The four songs are all in the raga ____.",
+    "answer": "Mayamalavagowla",
+    "alternatives": [
+     "Mayamalavagowlai",
+     "Mayamalavagaula"
+    ],
+    "explanation": "Sarali Varisai uses the same raga."
+   },
+   {
+    "id": "8226d3961d09",
+    "type": "match",
+    "question": "Match each item with its description.",
+    "left": [
+     "Padamalar Panivom",
+     "Ramesh Vinayakam",
+     "Arunagirinathar",
+     "Sandham"
+    ],
+    "right": [
+     "Song praising Lord Ganesha",
+     "Composer of the first song",
+     "Writer of Thirupugazh",
+     "Rhythmic patterns of the hymns"
+    ],
+    "explanation": "These are the people and works behind the songs."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:11": {
+  "flashcards": [
+   {
+    "id": "45eaa8ad6674",
+    "topic": "Karvai",
+    "question": "What is a karvai?",
+    "answer": "A note extended or sustained for more than one beat.",
+    "tip": "It is written with commas."
+   },
+   {
+    "id": "02e641b6277a",
+    "topic": "Comma",
+    "question": "How is a karvai shown in notation?",
+    "answer": "With a comma.",
+    "tip": "One comma adds one more beat."
+   },
+   {
+    "id": "42baebbe9654",
+    "topic": "Counting",
+    "question": "Is the note itself counted when we count karvais?",
+    "answer": "Yes.",
+    "tip": "So S , counts as two."
+   },
+   {
+    "id": "c07df582c29b",
+    "topic": "Counting",
+    "question": "How many beats does S , last?",
+    "answer": "Two.",
+    "tip": "The note is one and the comma is one."
+   },
+   {
+    "id": "07638a4e5a72",
+    "topic": "Counting",
+    "question": "How many beats does S , , last?",
+    "answer": "Three.",
+    "tip": "The note is one and the two commas add two."
+   },
+   {
+    "id": "44398931d791",
+    "topic": "Counting",
+    "question": "How many beats does S , , , last?",
+    "answer": "Four.",
+    "tip": "The note is one and the three commas add three."
+   },
+   {
+    "id": "ce896fd2e639",
+    "topic": "Patterns",
+    "question": "How do we express the pattern S , , R , in numbers?",
+    "answer": "3 + 2.",
+    "tip": "S has 3 karvais and R has 2."
+   },
+   {
+    "id": "c1f5cc9824af",
+    "topic": "Patterns",
+    "question": "What is the total number of karvais in S , , R , ?",
+    "answer": "5.",
+    "tip": "3 for S and 2 for R."
+   }
+  ],
+  "qa": [
+   {
+    "id": "0242c4197afb",
+    "topic": "Karvai",
+    "question": "Why are karvais important in music?",
+    "answer": "They are an important part of rhythm and give music various levels of dynamics. They also help us understand the mathematics in a musical pattern."
+   },
+   {
+    "id": "02ba125c1678",
+    "topic": "Counting",
+    "question": "How do you find the total number of karvais in a pattern?",
+    "answer": "Count the karvais of each note, including the note itself, and then add them up. For S , , R , we get 3 + 2, which is 5."
+   },
+   {
+    "id": "f063055ab417",
+    "topic": "Example",
+    "question": "How many karvais does each note have in R , , G , , ?",
+    "answer": "R has 3 and G has 3. The pattern is 3 + 3, so the total is 6."
+   }
+  ],
+  "questions": [
+   {
+    "id": "c5c639093ce4",
+    "type": "mcq",
+    "question": "How many karvais are there in S , , , ?",
+    "options": [
+     "5",
+     "4",
+     "3",
+     "1"
+    ],
+    "correct_index": 1,
+    "explanation": "The note counts as one and the three commas add three."
+   },
+   {
+    "id": "31a66de3886c",
+    "type": "mcq",
+    "question": "What is the total number of karvais in M , , , , P , ?",
+    "options": [
+     "5",
+     "7",
+     "8",
+     "6"
+    ],
+    "correct_index": 1,
+    "explanation": "M has 5 and P has 2."
+   },
+   {
+    "id": "0ddab4866a48",
+    "type": "mcq",
+    "question": "What is the total number of karvais in S , R , , G , ?",
+    "options": [
+     "4",
+     "6",
+     "7",
+     "8"
+    ],
+    "correct_index": 2,
+    "explanation": "The pattern is 2 + 3 + 2."
+   },
+   {
+    "id": "7c6ae7019d6f",
+    "type": "mcq",
+    "question": "Which pattern can be written as 3 + 3?",
+    "options": [
+     "R G , , ,",
+     "R , , , G ,",
+     "R , G ,",
+     "R , , G , ,"
+    ],
+    "correct_index": 3,
+    "explanation": "Each note has two commas after it."
+   },
+   {
+    "id": "53db29a2f547",
+    "type": "mcq",
+    "question": "What does one comma after a note mean?",
+    "options": [
+     "A faster speed",
+     "A higher pitch",
+     "Silence",
+     "One more beat"
+    ],
+    "correct_index": 3,
+    "explanation": "The note is held for one more beat."
+   },
+   {
+    "id": "d513af89aa90",
+    "type": "fill_blank",
+    "question": "When a note is sustained for more than one beat, it is called a ____.",
+    "answer": "karvai",
+    "alternatives": [],
+    "explanation": "It is shown with a comma."
+   },
+   {
+    "id": "1947be963ff4",
+    "type": "fill_blank",
+    "question": "The pattern S , , R , has a total of ____ karvais.",
+    "answer": "5",
+    "alternatives": [
+     "five"
+    ],
+    "explanation": "It is 3 + 2."
+   },
+   {
+    "id": "dd37707b5839",
+    "type": "fill_blank",
+    "question": "In notation, a karvai is shown by a ____.",
+    "answer": "comma",
+    "alternatives": [],
+    "explanation": "Each comma adds one beat."
+   },
+   {
+    "id": "391b258f37f8",
+    "type": "match",
+    "question": "Match each pattern with its total number of karvais.",
+    "left": [
+     "G , ,",
+     "S , , ,",
+     "S , , R ,",
+     "R , , G , ,"
+    ],
+    "right": [
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "explanation": "Count each note as one and add its commas."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:12": {
+  "flashcards": [
+   {
+    "id": "813d6e751d4f",
+    "topic": "Tala",
+    "question": "What is a tala?",
+    "answer": "A cycle of beats measured by gestures to keep time.",
+    "tip": "It gives structure to a composition."
+   },
+   {
+    "id": "8407a95c05ea",
+    "topic": "Adi tala",
+    "question": "How many beats are there in one cycle of Adi tala?",
+    "answer": "Eight.",
+    "tip": "They are split as 4 + 2 + 2."
+   },
+   {
+    "id": "32e8f6b31851",
+    "topic": "Adi tala",
+    "question": "What does the word \"Adi\" mean?",
+    "answer": "Primary or first.",
+    "tip": "Adi tala is the most primary tala."
+   },
+   {
+    "id": "23183b5a1f9a",
+    "topic": "Adi tala",
+    "question": "Which kriyas make up Adi tala?",
+    "answer": "One laghu and two dhruthams.",
+    "tip": "That makes 4 + 2 + 2 beats."
+   },
+   {
+    "id": "63f22d4abbc8",
+    "topic": "Kriyas",
+    "question": "What are kriyas?",
+    "answer": "The gestures used in talas, such as clapping, turning the palm and counting fingers.",
+    "tip": "Some make a sound and some do not."
+   },
+   {
+    "id": "63d6cd524ab8",
+    "topic": "Laghu",
+    "question": "What do we do in a laghu?",
+    "answer": "A clap followed by counting the fingers.",
+    "tip": "In Adi tala it takes 4 beats."
+   },
+   {
+    "id": "a28bd4119092",
+    "topic": "Dhrutham",
+    "question": "What do we do in a dhrutham?",
+    "answer": "A clap and a wave.",
+    "tip": "It takes 2 beats."
+   },
+   {
+    "id": "858aa6f08ad7",
+    "topic": "Anu dhrutham",
+    "question": "What is an anu dhrutham?",
+    "answer": "One clap.",
+    "tip": "It takes 1 beat."
+   },
+   {
+    "id": "e9293b235292",
+    "topic": "Silent gestures",
+    "question": "What are gestures that make no sound called?",
+    "answer": "Nishabdhakriya.",
+    "tip": "Examples are waving the palm and counting with fingers."
+   },
+   {
+    "id": "b133ed1e25fb",
+    "topic": "Sound gestures",
+    "question": "What are gestures that make a sound called?",
+    "answer": "Shashabdhakriya.",
+    "tip": "Examples are clapping and tapping on the thigh."
+   },
+   {
+    "id": "8953dcd3e9ec",
+    "topic": "Solkattu",
+    "question": "What is solkattu?",
+    "answer": "Special syllables that show short and long durations.",
+    "tip": "They also help us count the beats."
+   },
+   {
+    "id": "a1c215ad51c2",
+    "topic": "Solkattu",
+    "question": "How many beats is \"Tham\"?",
+    "answer": "Two.",
+    "tip": "Tha is one beat."
+   },
+   {
+    "id": "34cb516829fc",
+    "topic": "Solkattu",
+    "question": "What is the solkattu for four beats?",
+    "answer": "Tha Ka Dhi Mi.",
+    "tip": "Three beats is Tha Ki Ta."
+   },
+   {
+    "id": "76e53d019f0f",
+    "topic": "Animal sounds",
+    "question": "Which animal's sound is linked with Shadjam?",
+    "answer": "The peacock's cry.",
+    "tip": "Panchamam is linked with the cuckoo's call."
+   }
+  ],
+  "qa": [
+   {
+    "id": "d3e905eb5ca2",
+    "topic": "Tala",
+    "question": "What is tala, and how is it measured?",
+    "answer": "Tala is a cycle of beats that keeps time and gives structure to music. It is measured by gestures such as clapping, turning the palm and counting fingers."
+   },
+   {
+    "id": "9580e674a549",
+    "topic": "Adi tala",
+    "question": "How do we show one cycle of Adi tala with our hands?",
+    "answer": "We first clap and count fingers for 4 beats, which is the laghu. Then we clap and turn the palm for 2 beats, and do that twice. The total is 8 beats."
+   },
+   {
+    "id": "67123d353f31",
+    "topic": "Kriyas",
+    "question": "What are the two types of gestures in tala?",
+    "answer": "Shashabdhakriya are gestures that make a sound, like clapping or tapping the thigh. Nishabdhakriya are silent ones, like waving the palm or counting with fingers."
+   },
+   {
+    "id": "ee0be6f3f3f4",
+    "topic": "Solkattu",
+    "question": "How would you recite the name \"Usha\" in solkattu, and how many beats is it?",
+    "answer": "U is short and sha is long, so it is recited as Tha Tham. That accounts for 3 beats, 1 + 2."
+   },
+   {
+    "id": "9853640ff6c6",
+    "topic": "Steady beats",
+    "question": "Why must the beats of a tala be steady?",
+    "answer": "Tala helps musicians keep time together. The beats should not rush, which is becoming faster, or drag, which is becoming slower, without control."
+   }
+  ],
+  "questions": [
+   {
+    "id": "d58bbbf550df",
+    "type": "mcq",
+    "question": "How is Adi tala split?",
+    "options": [
+     "3 + 3 + 2",
+     "4 + 4",
+     "2 + 2 + 4",
+     "4 + 2 + 2"
+    ],
+    "correct_index": 3,
+    "explanation": "One laghu of 4 beats and two dhruthams of 2 beats."
+   },
+   {
+    "id": "8a2f437c2cda",
+    "type": "mcq",
+    "question": "Which of these is a silent gesture?",
+    "options": [
+     "Counting with fingers",
+     "Tapping on the thigh",
+     "Snapping loudly",
+     "Clapping the hands"
+    ],
+    "correct_index": 0,
+    "explanation": "Silent gestures are called nishabdhakriya."
+   },
+   {
+    "id": "75c37d610da2",
+    "type": "mcq",
+    "question": "How many beats does a dhrutham take?",
+    "options": [
+     "8",
+     "1",
+     "2",
+     "4"
+    ],
+    "correct_index": 2,
+    "explanation": "It is a clap and a wave."
+   },
+   {
+    "id": "3030aa79f9a7",
+    "type": "mcq",
+    "question": "What is the solkattu for three beats?",
+    "options": [
+     "Tha Ki Ta",
+     "Tha Ka",
+     "Tha Ka Dhi Mi",
+     "Tham Tham"
+    ],
+    "correct_index": 0,
+    "explanation": "Four beats is Tha Ka Dhi Mi."
+   },
+   {
+    "id": "02a6e934eee3",
+    "type": "mcq",
+    "question": "How is the name \"Radha\" (raadhaa) recited in solkattu?",
+    "options": [
+     "Tham Tham",
+     "Tha Tha",
+     "Tham Tha",
+     "Tha Tham"
+    ],
+    "correct_index": 0,
+    "explanation": "Both syllables are long."
+   },
+   {
+    "id": "9101a7a9e8ad",
+    "type": "mcq",
+    "question": "Which swara is linked with the cuckoo's call?",
+    "options": [
+     "Rishabham",
+     "Shadjam",
+     "Nishadham",
+     "Panchamam"
+    ],
+    "correct_index": 3,
+    "explanation": "Shadjam is linked with the peacock's cry."
+   },
+   {
+    "id": "dd1f8c29177b",
+    "type": "mcq",
+    "question": "Which syllable of a name do we clap with an accent?",
+    "options": [
+     "None of them",
+     "The last",
+     "The first",
+     "The second"
+    ],
+    "correct_index": 2,
+    "explanation": "The first syllable is clapped louder than the others."
+   },
+   {
+    "id": "b0f06a092b93",
+    "type": "fill_blank",
+    "question": "Adi tala has ____ beats in one cycle.",
+    "answer": "8",
+    "alternatives": [
+     "eight"
+    ],
+    "explanation": "It is split as 4 + 2 + 2."
+   },
+   {
+    "id": "7a3d42da10fa",
+    "type": "fill_blank",
+    "question": "The gestures used in talas are called ____.",
+    "answer": "kriyas",
+    "alternatives": [
+     "kriya"
+    ],
+    "explanation": "They include clapping, waving and counting fingers."
+   },
+   {
+    "id": "7c4ffcf82e1a",
+    "type": "fill_blank",
+    "question": "The syllable \"Tha\" represents a short syllable and accounts for ____ beat.",
+    "answer": "1",
+    "alternatives": [
+     "one"
+    ],
+    "explanation": "Tham is a long syllable of 2 beats."
+   },
+   {
+    "id": "b6ad6c6aabff",
+    "type": "fill_blank",
+    "question": "A clap followed by counting the fingers is called a ____.",
+    "answer": "laghu",
+    "alternatives": [],
+    "explanation": "A clap and a wave is a dhrutham."
+   },
+   {
+    "id": "759b7252be76",
+    "type": "fill_blank",
+    "question": "The name \"Hari\" is recited as ____ because both its syllables are short.",
+    "answer": "Tha Tha",
+    "alternatives": [],
+    "explanation": "It accounts for 2 beats."
+   },
+   {
+    "id": "2c975d232091",
+    "type": "match",
+    "question": "Match each number of beats with its solkattu.",
+    "left": [
+     "1 beat",
+     "2 beats",
+     "3 beats",
+     "4 beats"
+    ],
+    "right": [
+     "Tha",
+     "Tha Ka",
+     "Tha Ki Ta",
+     "Tha Ka Dhi Mi"
+    ],
+    "explanation": "These are the solkattu for short syllables."
+   },
+   {
+    "id": "4eb779742fb2",
+    "type": "match",
+    "question": "Match each kriya with its gesture.",
+    "left": [
+     "Anu dhrutham",
+     "Dhrutham",
+     "Laghu"
+    ],
+    "right": [
+     "One clap",
+     "A clap and a wave",
+     "A clap and counting fingers"
+    ],
+    "explanation": "These are the gestures of a tala."
+   },
+   {
+    "id": "243001e4b9a7",
+    "type": "match",
+    "question": "Match each swara with its animal sound.",
+    "left": [
+     "Rishabham",
+     "Gandharam",
+     "Dhaivatam",
+     "Nishadham"
+    ],
+    "right": [
+     "Bull's bellowing",
+     "Goat's bleating",
+     "Horse's neighing",
+     "Elephant trumpeting"
+    ],
+    "explanation": "This is how Carnatic literature describes them."
+   }
+  ]
+ },
+ "7a45c84da14cfdb2ec42:13": {
+  "flashcards": [
+   {
+    "id": "744a39482d54",
+    "topic": "Abhyasa Gana",
+    "question": "What does Abhyasa Gana mean?",
+    "answer": "Musical lessons for practice.",
+    "tip": "Abhyasa means practice and Gana means music."
+   },
+   {
+    "id": "0fa4410f06aa",
+    "topic": "Gamakas",
+    "question": "What are gamakas?",
+    "answer": "Ornamental movements applied on a swarasthana to create a melody.",
+    "tip": "They bring out the character of a melody."
+   },
+   {
+    "id": "daba837a616c",
+    "topic": "Mudra",
+    "question": "What is a mudra?",
+    "answer": "A composer's signature in their compositions.",
+    "tip": "Guruguha is one example."
+   },
+   {
+    "id": "fa77c9ace0be",
+    "topic": "Kriti",
+    "question": "What matters more in a kriti, the melody or the lyrics?",
+    "answer": "The melody.",
+    "tip": "In a kirtana, the lyrics matter more."
+   },
+   {
+    "id": "cda559b86e8d",
+    "topic": "Kirtana",
+    "question": "What matters more in a kirtana, the melody or the lyrics?",
+    "answer": "The lyrics.",
+    "tip": "In a kriti, the melody matters more."
+   },
+   {
+    "id": "75221f08ff6c",
+    "topic": "Gitam",
+    "question": "What is a gitam?",
+    "answer": "A simple melodic composition combining swara and sahitya, taught mainly to beginners.",
+    "tip": "It is one of the early lessons."
+   },
+   {
+    "id": "22c42f60b7e7",
+    "topic": "Charanam",
+    "question": "What is the charanam?",
+    "answer": "The last portion of a musical form.",
+    "tip": "It comes at the end of a song."
+   },
+   {
+    "id": "b2829fd8419d",
+    "topic": "Jati",
+    "question": "What is a jati?",
+    "answer": "A rhythmic pattern or structure within the tala.",
+    "tip": "A swarajati is set to a jati pattern."
+   },
+   {
+    "id": "85f16aca7366",
+    "topic": "Sahitya",
+    "question": "What does sahitya mean?",
+    "answer": "Lyrics.",
+    "tip": "Swara sahitya combines swaras with their lyrics."
+   },
+   {
+    "id": "67ad74423fd0",
+    "topic": "Padamalar",
+    "question": "What does Padamalar mean?",
+    "answer": "Lotus feet.",
+    "tip": "Panivom means to bow down."
+   },
+   {
+    "id": "fd42c3143627",
+    "topic": "Pancharatna",
+    "question": "What does Pancharatna mean?",
+    "answer": "Five gems.",
+    "tip": "Ratna means gem."
+   },
+   {
+    "id": "dafdc5ab2f12",
+    "topic": "Tevaram",
+    "question": "What is the Tevaram?",
+    "answer": "A collection of Tamil hymns in praise of Lord Siva.",
+    "tip": "Tirumanthiram is another Tamil work."
+   },
+   {
+    "id": "4d2de3e37a03",
+    "topic": "Tirumanthiram",
+    "question": "Who wrote the Tirumanthiram?",
+    "answer": "Saint Tirumoolar.",
+    "tip": "It is a Tamil literary work."
+   }
+  ],
+  "qa": [
+   {
+    "id": "3306066f9653",
+    "topic": "Kriti and kirtana",
+    "question": "What is the difference between a kriti and a kirtana?",
+    "answer": "Both are musical forms. A kriti gives more importance to the melody, while a kirtana gives more importance to the lyrics."
+   },
+   {
+    "id": "5794f393791d",
+    "topic": "Padamalar Panivom",
+    "question": "What does the title \"Padamalar Panivom\" mean?",
+    "answer": "Padamalar means lotus feet and Panivom means to bow down or surrender. Together it means bowing down at the lotus feet."
+   },
+   {
+    "id": "a981c0692ac7",
+    "topic": "Swarajati",
+    "question": "What is a swarajati?",
+    "answer": "It is a musical form where the swaras and lyrics are set to a jati pattern. A jati is a rhythmic pattern within the tala."
+   },
+   {
+    "id": "cb312ab4d21c",
+    "topic": "Swara Sahitya",
+    "question": "What is swara sahitya?",
+    "answer": "It is the combination of swaras and their corresponding lyrics in a composition. Sahitya means lyrics."
+   }
+  ],
+  "questions": [
+   {
+    "id": "ca1de829153c",
+    "type": "mcq",
+    "question": "What does \"Sthana\" mean?",
+    "options": [
+     "Tradition",
+     "Festival",
+     "Gem",
+     "Position"
+    ],
+    "correct_index": 3,
+    "explanation": "A swarasthana is the position of a note."
+   },
+   {
+    "id": "6ee21fb671f8",
+    "type": "mcq",
+    "question": "What does \"Utsava\" mean?",
+    "options": [
+     "Foundation",
+     "Practice",
+     "Lyrics",
+     "Festival"
+    ],
+    "correct_index": 3,
+    "explanation": "It appears in Utsava Sampradaya Kirtanas."
+   },
+   {
+    "id": "c55b92f1c9f5",
+    "type": "mcq",
+    "question": "What does \"Sampradaya\" mean?",
+    "options": [
+     "Festival",
+     "Tradition",
+     "Position",
+     "Three"
+    ],
+    "correct_index": 1,
+    "explanation": "It appears in Utsava Sampradaya Kirtanas."
+   },
+   {
+    "id": "8e2cb6887b47",
+    "type": "mcq",
+    "question": "Which musical form gives more importance to the lyrics?",
+    "options": [
+     "Kriti",
+     "Kirtana",
+     "Alankara",
+     "Sarali Varisai"
+    ],
+    "correct_index": 1,
+    "explanation": "A kriti gives more importance to the melody."
+   },
+   {
+    "id": "1749b3c76222",
+    "type": "mcq",
+    "question": "What does \"Trayam\" mean?",
+    "options": [
+     "Five",
+     "Two",
+     "Three",
+     "Seven"
+    ],
+    "correct_index": 2,
+    "explanation": "Sapta means seven and Pancha means five."
+   },
+   {
+    "id": "8c946e220541",
+    "type": "mcq",
+    "question": "Which is the latter part of the octave?",
+    "options": [
+     "Purvangam",
+     "Uthrangam",
+     "Arohanam",
+     "Charanam"
+    ],
+    "correct_index": 1,
+    "explanation": "Purvangam is the first part."
+   },
+   {
+    "id": "e671cfe02021",
+    "type": "fill_blank",
+    "question": "The signature of a composer in a composition is called a ____.",
+    "answer": "mudra",
+    "alternatives": [],
+    "explanation": "Each composer had their own."
+   },
+   {
+    "id": "5a819acc3b49",
+    "type": "fill_blank",
+    "question": "In Tamil, Padamalar means lotus ____.",
+    "answer": "feet",
+    "alternatives": [],
+    "explanation": "Panivom means to bow down."
+   },
+   {
+    "id": "6bf2e820c4ab",
+    "type": "fill_blank",
+    "question": "The word that means the ornamental movement on a note is ____.",
+    "answer": "gamaka",
+    "alternatives": [
+     "gamakas"
+    ],
+    "explanation": "It is used to create a melody."
+   },
+   {
+    "id": "08cad7019575",
+    "type": "fill_blank",
+    "question": "In the names of songs, the word that means gem is ____.",
+    "answer": "Ratna",
+    "alternatives": [],
+    "explanation": "Pancharatna means five gems."
+   },
+   {
+    "id": "19239a000a46",
+    "type": "match",
+    "question": "Match each word with its meaning.",
+    "left": [
+     "Sruti",
+     "Tala",
+     "Swara",
+     "Adhara"
+    ],
+    "right": [
+     "Pitch",
+     "Rhythmic cycle of beats",
+     "A musical note",
+     "Foundation"
+    ],
+    "explanation": "These are the basic words of the course."
+   },
+   {
+    "id": "936138d6aef4",
+    "type": "match",
+    "question": "Match each work with its description.",
+    "left": [
+     "Tevaram",
+     "Tirumanthiram",
+     "Pancharatna",
+     "Divyanama"
+    ],
+    "right": [
+     "Hymns in praise of Lord Siva",
+     "Work by Saint Tirumoolar",
+     "Five gems",
+     "Divine name"
+    ],
+    "explanation": "These words come from the word list."
+   }
+  ]
+ }
+}

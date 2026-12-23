@@ -25,6 +25,8 @@ SYSTEM = (
     "You are an examiner writing questions for a test. Use ONLY facts stated in the source. "
     "Ask about the subject matter itself — never about the document, its headings, sections, "
     "concepts or structure, and never about email addresses, phone numbers or page details. "
+    "Exercises inside the source (true/false, fill in, match, 'answer the following') may be wrong or unanswered: "
+    "never treat them as facts and never copy them. "
     "Every question must test a DIFFERENT fact — never ask the same thing twice, even in other words. "
     "Reply with ONLY a JSON array — no prose, no markdown fences."
 )
@@ -340,6 +342,10 @@ async def generate_paper(client, graph: dict, summary: str, counts: dict, on_pro
                 except Exception as e:
                     _log.warning("%s batch %d attempt %d failed: %s", qtype, i, attempt + 1, e)
                     got = []
+                    if "per-day" in str(e):       # nothing more will come today
+                        if stats is not None:
+                            stats["daily_limit"] = True
+                        break
             if len(got) >= size:
                 break
             _log.warning("%s batch %d attempt %d gave %d/%d valid", qtype, i, attempt + 1, len(got), size)

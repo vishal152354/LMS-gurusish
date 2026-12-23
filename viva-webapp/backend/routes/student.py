@@ -392,7 +392,7 @@ async def my_tests(roll_number: str):
     conn = get_conn()
     rows = conn.execute(
         """SELECT e.id AS event_id, e.title, e.upload_id, e.status, e.created_at,
-                  e.num_questions, e.marks_per_question, e.total_marks, e.upload_ids, e.mode, e.voice_config
+                  e.num_questions, e.marks_per_question, e.total_marks, e.upload_ids, e.module_ids, e.mode, e.voice_config
            FROM event_students es
            JOIN viva_events e ON e.id = es.event_id
            WHERE es.roll_number = ?

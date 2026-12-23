@@ -7,7 +7,7 @@ export interface JoinResponse {
   is_returning: boolean
 }
 
-/** unguided: answers only at the end (exam). guided: flashcards first, answer after every question. */
+/** unguided = "Exam": answers only at the end. guided = "Preparation": flashcards first, answer after every question. */
 /** voice: singing on the Gurusish Music Platform. song: recorded in the music recorder. Both are scored out of 100. */
 export type TestMode = 'guided' | 'unguided' | 'voice' | 'song'
 
@@ -176,7 +176,33 @@ export interface ContentItem {
   school_id?: string | null
   school_name?: string
   test_count?: number      // tests that use this content
+  modules?: ContentModule[]
 }
+
+/** How far the flashcards and questions of a module are. */
+export interface BankSummary {
+  status: 'ready' | 'pending' | 'generating' | 'failed'
+  counts: { flashcards: number; qa: number; questions: number }
+}
+
+/** A chapter of the course book, in its own order and wording. */
+export interface ContentModule extends BankSummary {
+  id: string
+  label: string            // "Lesson 1"
+  title: string
+  page_from: number | null
+  page_to: number | null
+  available: boolean       // students can study it in Preparation
+}
+
+export interface BankCard { id: string; topic: string; question: string; answer: string }
+export interface BankItems<Q> { flashcards: (BankCard & { tip: string })[]; qa: BankCard[]; questions: Q[] }
+export interface ModuleBank extends BankItems<Omit<EditableQuestion, 'marks'> & { id: string }> { id: string; name: string; status: BankSummary['status'] }
+
+export interface PrepModule extends ContentModule { practice: { last: number; best: number; times: number } | null }
+export interface PrepBook { upload_id: string; title: string; modules: PrepModule[] }
+export interface PrepMaterial extends BankItems<unknown> { id: string; name: string; book: string; status: BankSummary['status'] }
+export type PracticeQuestion = QuestionView & { id: string; module_id: string; module: string; right_order: number[] | null }
 
 export interface PipelineStatus {
   step: number
@@ -253,6 +279,7 @@ export interface CreateEventInput {
   voice?: VoiceSettingsInput | VarisaiSettingsInput
   song?: SongSettings
   upload_ids?: string[]
+  module_ids?: string[]    // lessons to use, for items where not all are
   mode: TestMode
   title: string
   question_types?: Record<QuestionType, number>

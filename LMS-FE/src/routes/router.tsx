@@ -9,6 +9,7 @@ import ProfessorLayout from '@/features/professor/ProfessorLayout'
 
 // Heavier screens load on demand
 const TestsPage = lazy(() => import('@/features/student/TestsPage'))
+const PreparationPage = lazy(() => import('@/features/student/PreparationPage'))
 const TakeTestPage = lazy(() => import('@/features/student/TakeTestPage'))
 const StudentCertificatePage = lazy(() => import('@/features/student/CertificatePage'))
 const VoiceResultPage = lazy(() => import('@/features/student/VoiceResultPage'))
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
           { path: 'result/:eventId', element: s(<ResultPage />) },
           { path: 'voice-result/:eventId', element: s(<VoiceResultPage />) },
           { path: 'song-result/:eventId', element: s(<SongResultPage />) },
+          { path: 'prep', element: s(<PreparationPage />) },
           { path: 'gym', element: s(<GymActivityPage />) },
         ],
       },

@@ -73,7 +73,7 @@ def sync_attempt(session_id: str) -> bool:
         unanswered = sum(1 for q in qlog if not q.get("is_correct") and not _answered(q))
         tabs = conn.execute("SELECT COUNT(*) FROM integrity_log WHERE session_id=?", (session_id,)).fetchone()[0]
         upload_ids = content_library.event_upload_ids(e)
-        names = [n for n in content_library.content_names(conn, e).split(", ") if n]
+        names = [n for n in content_library.content_names(conn, e, with_modules=False).split(", ") if n]
 
         result_id = conn.execute(_RESULT_SQL, (
             session_id, e["id"], e["title"], e["event_date"], e["professor_id"],

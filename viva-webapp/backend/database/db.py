@@ -447,6 +447,13 @@ def init_db():
         at DATETIME, title TEXT, raga TEXT, bpm REAL, duration_sec REAL, score REAL, notes INTEGER,
         detail TEXT, received_at DATETIME, UNIQUE (roll_number, music_session_id))""")
     _add_col(conn, "viva_events",   "voice_config",       "TEXT")   # voice assessment settings (JSON)
+    _add_col(conn, "viva_events",   "module_ids",         "TEXT")   # chapters the test covers (JSON); NULL: everything
+    conn.execute("""CREATE TABLE IF NOT EXISTS content_modules (
+        id TEXT PRIMARY KEY, upload_id TEXT NOT NULL, position INTEGER NOT NULL, label TEXT NOT NULL, title TEXT NOT NULL,
+        page_from INTEGER, page_to INTEGER, body TEXT NOT NULL, bank_key TEXT NOT NULL,
+        available BOOLEAN NOT NULL DEFAULT TRUE, updated_at DATETIME, UNIQUE (upload_id, position))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS module_bank (
+        bank_key TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending', items TEXT, error TEXT, updated_at DATETIME)""")
     _add_col(conn, "schools",       "certificates_enabled", "BOOLEAN DEFAULT FALSE")
     _add_col(conn, "schools",       "certificate_min_pct",  "REAL DEFAULT 0")
     conn.execute("""CREATE TABLE IF NOT EXISTS school_groups (

@@ -277,7 +277,7 @@ export default function TakeTestPage() {
             <Button variant="ghost" size="sm" onClick={() => setPhase('ready')}>Back</Button>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Guided test · Study first</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Preparation test · Study first</p>
             <h1 className="mt-1 font-display text-2xl font-semibold">{test?.title ?? 'Flashcards'}</h1>
             <p className="mt-1 text-sm text-muted-foreground">Read each card, flip it to check the answer, and start the test when you feel ready.</p>
           </div>
@@ -311,7 +311,7 @@ export default function TakeTestPage() {
                 </div>
                 {guided ? (
                   <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
-                    <li className="flex items-center gap-2 font-semibold text-accent"><GraduationCap className="size-4" />Guided test</li>
+                    <li className="flex items-center gap-2 font-semibold text-accent"><GraduationCap className="size-4" />Preparation test</li>
                     <li>• Study the flashcards first. They cover the ideas in this test.</li>
                     <li>• The test opens full-screen.</li>
                     <li>• <span className="font-semibold text-foreground">After every question you’ll see if you were right</span>, the correct answer and why.</li>

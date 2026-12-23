@@ -1,5 +1,5 @@
 import { http } from './http'
-import type { AnswerInput, CertificateBatch, VoiceResult, SongDetails, SongResult, AnswerResponse, FinalResult, FlashcardDeck, JoinResponse, SaveAnswerInput, SaveAnswerResponse, StartTestResponse, StoredResult, StudentTest } from '@/types/api'
+import type { AnswerInput, CertificateBatch, VoiceResult, SongDetails, SongResult, AnswerResponse, FinalResult, FlashcardDeck, JoinResponse, SaveAnswerInput, SaveAnswerResponse, StartTestResponse, StoredResult, StudentTest, PracticeQuestion, PrepBook, PrepMaterial, QuestionLogEntry } from '@/types/api'
 
 /** One Music Gym practice session reported by the Gurusish Music Platform. */
 export interface GymActivity {
@@ -75,6 +75,18 @@ export const studentApi = {
 
   flashcards: (event_id: string, student_id: string) =>
     http.get<FlashcardDeck>(`/student/viva/flashcards/${encodeURIComponent(event_id)}`, { params: { student_id, t: Date.now() } }).then((r) => r.data),
+
+  // Preparation: the course book's lessons, open to every student without a test being set
+  prepLibrary: (student_id: string) =>
+    http.get<{ books: PrepBook[] }>('/student/prep/library', { params: { student_id, t: Date.now() } }).then((r) => r.data.books),
+  prepMaterial: (student_id: string, module_ids: string[]) =>
+    http.post<{ modules: PrepMaterial[] }>('/student/prep/material', { student_id, module_ids }).then((r) => r.data.modules),
+  practice: (student_id: string, module_ids: string[], count: number) =>
+    http.post<{ questions: PracticeQuestion[] }>('/student/prep/practice', { student_id, module_ids, count }).then((r) => r.data.questions),
+  practiceCheck: (student_id: string, q: PracticeQuestion, answer: AnswerInput) =>
+    http.post<QuestionLogEntry>('/student/prep/practice/check', { student_id, module_id: q.module_id, question_id: q.id, right_order: q.right_order, ...answer }).then((r) => r.data),
+  practiceFinish: (student_id: string, scores: { module_id: string; correct: number; total: number }[]) =>
+    http.post('/student/prep/practice/finish', { student_id, scores }).then((r) => r.data),
 
   logIntegrity: (session_id: string, event_type: string) =>
     http.post<{ warning_count: number; flagged: boolean }>(`/student/viva/integrity/${session_id}`, {

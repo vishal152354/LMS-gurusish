@@ -1,7 +1,7 @@
 import { http } from './http'
 import type { GymActivity, GymSummary } from './studentApi'
 import type {
-  CertificateBatch, CertificateSettings, VoiceOptions, ContentItem, CreateEventInput, CreateEventResponse, EditableQuestion, EventDetail, EventQuestions, EventResults, EventSummary,
+  CertificateBatch, CertificateSettings, VoiceOptions, ContentItem, CreateEventInput, CreateEventResponse, EditableQuestion, EventDetail, EventQuestions, EventResults, EventSummary, ModuleBank,
   GenerationProgress, OrchestratorStatus, ProfessorLogin, RosterUploadResponse,
 } from '@/types/api'
 
@@ -37,6 +37,11 @@ export const professorApi = {
 
   // content library (read-only; the admin uploads)
   listContent: () => http.get<ContentItem[]>('/professor/content').then((r) => r.data),
+  /** Which lessons students can study in Preparation. */
+  setModules: (upload_id: string, available: Record<string, boolean>) =>
+    http.put(`/professor/content/${encodeURIComponent(upload_id)}/modules`, { available }).then((r) => r.data),
+  moduleBank: (module_id: string, retry = false) =>
+    http.get<ModuleBank>(`/professor/modules/${module_id}/bank`, { params: { retry } }).then((r) => r.data),
 
   // events
   listEvents: () => http.get<EventSummary[]>('/professor/events').then((r) => r.data),

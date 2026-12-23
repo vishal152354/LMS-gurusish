@@ -1,3 +1,4 @@
+import asyncio
 import os, subprocess, asyncio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +39,8 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup():
     init_db()
+    from .services import question_bank
+    app.state.study_material = asyncio.create_task(question_bank.startup())
     print("Pariksha started")
     # Start Hermes API gateway if not already running
     asyncio.create_task(_ensure_hermes_gateway())

@@ -5,13 +5,14 @@ Teachers can only read the library; uploading, renaming and deleting are admin a
 A test can draw on several library items (viva_events.upload_ids, JSON list; upload_id
 keeps the first one for older code paths).
 """
-import json, logging, os, re, shutil
+import json, logging, os, re, shutil, uuid
 from datetime import datetime
 from pathlib import Path
 
 from fastapi import HTTPException
 
 from ..database.db import get_conn
+from . import modules, question_bank
 from .hermes_client import hermes_client
 from .okf_pipeline import run_pipeline, get_pipeline_status, _pipeline_state, _set_status
 
@@ -67,7 +68,17 @@ def _start(upload_id, owner_id, owner_name, filename, dest_path, ts, background_
             c2.execute("UPDATE uploads SET okf_bundle_path=?,graph_path=?,okf_ready=TRUE WHERE id=?",
                        (result["bundle_path"], result["graph_path"], upload_id))
             c2.commit()
+            u = c2.execute("SELECT * FROM uploads WHERE id=?", (upload_id,)).fetchone()
             c2.close()
+            # Divide it into modules and start on their flashcards and questions, before anyone asks for them
+            try:
+                modules.build(u)
+                c3 = get_conn()
+                keys = [m["bank_key"] for m in modules.of_upload(c3, upload_id)]
+                c3.close()
+                question_bank.ensure(keys)
+            except Exception:
+                log.exception("modules for %s", upload_id)
         elif get_pipeline_status(upload_id).get("step_name") != "Error":
             _set_status(upload_id, 1, "Error", 0, f"Processing failed: {result.get('error') or 'unknown error'}")
 
@@ -120,7 +131,9 @@ def list_library(school_id: str | list | None = None) -> list:
     for e in conn.execute("SELECT upload_id, upload_ids FROM viva_events").fetchall():
         for uid in event_upload_ids(e):
             usage[uid] = usage.get(uid, 0) + 1
+    chapters = {u["id"]: modules.of_upload(conn, u["id"]) for u in rows}
     conn.close()
+    bank = question_bank.load([m["bank_key"] for ms in chapters.values() for m in ms])
     out = []
     for u in rows:
         st = get_pipeline_status(u["id"])
@@ -138,7 +151,42 @@ def list_library(school_id: str | list | None = None) -> list:
             "test_count": usage.get(u["id"], 0),
             "school_id": u["school_id"],
             "school_name": u["school_name"] or "",
+            "modules": [{**modules.public(m), **question_bank.summary(bank[m["bank_key"]])} for m in chapters[u["id"]]],
         })
+    return out
+
+
+def set_available(upload_id: str, available: dict) -> dict:
+    """Which modules students may prepare from: {module id: true/false}."""
+    conn = get_conn()
+    try:
+        mine = {m["id"] for m in modules.of_upload(conn, upload_id)}
+        if not available or not set(available) <= mine:
+            raise HTTPException(404, "Those modules aren't part of this content.")
+        for mid, on in available.items():
+            conn.execute("UPDATE content_modules SET available=?, updated_at=? WHERE id=?", (bool(on), datetime.utcnow().isoformat(), mid))
+        conn.commit()
+        return {"ok": True, "modules": [modules.public(m) for m in modules.of_upload(conn, upload_id)]}
+    finally:
+        conn.close()
+
+
+def event_module_ids(e) -> list:
+    """The modules a test covers; empty when it covers all of its content."""
+    try:
+        ids = json.loads(e["module_ids"]) if "module_ids" in e.keys() and e["module_ids"] else []
+        return ids if isinstance(ids, list) else []
+    except ValueError:
+        return []
+
+
+def event_modules(conn, e) -> list:
+    """The module rows behind a test, in book order."""
+    chosen = set(event_module_ids(e))
+    out = []
+    for uid in event_upload_ids(e):
+        ms = modules.of_upload(conn, uid)
+        out += [m for m in ms if m["id"] in chosen] or ms
     return out
 
 
@@ -175,12 +223,14 @@ def event_upload_ids(e) -> list:
     return [e["upload_id"]] if e["upload_id"] else []
 
 
-def content_names(conn, e) -> str:
+def content_names(conn, e, with_modules: bool = True) -> str:
     names = []
+    chosen = set(event_module_ids(e)) if with_modules else set()
     for uid in event_upload_ids(e):
         u = conn.execute("SELECT display_name, filename FROM uploads WHERE id=?", (uid,)).fetchone()
         if u:
-            names.append(u["display_name"] or u["filename"])
+            picked = [m["label"] for m in modules.of_upload(conn, uid) if m["id"] in chosen] if chosen else []
+            names.append((u["display_name"] or u["filename"]) + (f" ({', '.join(picked)})" if picked else ""))
     return ", ".join(names)
 
 
@@ -209,6 +259,7 @@ def delete_upload(upload_id: str) -> dict:
         conn.close()
         raise HTTPException(404, "Content not found")
     conn.execute("DELETE FROM uploads WHERE id=?", (upload_id,))
+    conn.execute("DELETE FROM content_modules WHERE upload_id=?", (upload_id,))
     conn.commit()
     conn.close()
 
@@ -258,3 +309,7 @@ def add_course_book(conn, school_id: str):
         log.warning("Course book not copied to %s: %s", school_id, e)
         return
     conn.execute(f"INSERT INTO uploads ({','.join(book)}) VALUES ({','.join('?' * len(book))})", tuple(book.values()))
+    now = datetime.utcnow().isoformat()
+    for m in modules.of_upload(conn, row["id"]):
+        m = {**dict(m), "id": str(uuid.uuid4()), "upload_id": new_id, "available": True, "updated_at": now}
+        conn.execute(f"INSERT INTO content_modules ({','.join(m)}) VALUES ({','.join('?' * len(m))})", tuple(m.values()))

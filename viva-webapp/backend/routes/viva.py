@@ -17,7 +17,7 @@ from ..database.db import get_conn
 from ..services.hermes_client import hermes_client
 from ..services.tts_service import synthesize
 from ..services import orchestrator as orch
-from ..services import question_gen, results_sync, prep_service, content_library
+from ..services import question_gen, results_sync, prep_service, content_library, modules, question_bank
 
 router = APIRouter(prefix="/student/viva", tags=["viva"])
 
@@ -595,42 +595,38 @@ async def finish_test(session_id: str):
 
 
 # ──────────────────────────────────────────────────────────────
-# FLASHCARDS  (guided tests: a study deck before the test starts)
+# FLASHCARDS  (preparation tests: a study deck before the test starts)
 # ──────────────────────────────────────────────────────────────
 
 @router.get("/flashcards/{event_id}")
 async def test_flashcards(event_id: str, student_id: str):
-    """Flashcards for a guided test, built from its content items (generated in the background)."""
+    """Flashcards for a preparation test: the ready-made ones of the modules it covers."""
     conn = get_conn()
-    student = conn.execute("SELECT roll_number FROM students WHERE id=?", (student_id,)).fetchone()
-    e = conn.execute("SELECT * FROM viva_events WHERE id=?", (event_id,)).fetchone()
-    if not student or not e:
+    try:
+        student = conn.execute("SELECT roll_number FROM students WHERE id=?", (student_id,)).fetchone()
+        e = conn.execute("SELECT * FROM viva_events WHERE id=?", (event_id,)).fetchone()
+        if not student or not e:
+            raise HTTPException(404, "Test not found")
+        if not conn.execute("SELECT 1 FROM event_students WHERE event_id=? AND roll_number=?",
+                            (event_id, student["roll_number"])).fetchone():
+            raise HTTPException(403, "You are not assigned to this test.")
+        if e["mode"] != "guided":
+            return {"status": "ready", "cards": []}
+        chapters = content_library.event_modules(conn, e)
+    finally:
         conn.close()
-        raise HTTPException(404, "Test not found")
-    if not conn.execute("SELECT 1 FROM event_students WHERE event_id=? AND roll_number=?",
-                        (event_id, student["roll_number"])).fetchone():
-        conn.close()
-        raise HTTPException(403, "You are not assigned to this test.")
-    if e["mode"] != "guided":
-        conn.close()
-        return {"status": "ready", "cards": []}
-    uploads = [u for uid in content_library.event_upload_ids(e)
-               if (u := conn.execute("SELECT * FROM uploads WHERE id=?", (uid,)).fetchone())]
-    conn.close()
 
-    cards, statuses = [], []
-    for u in uploads:
-        st = prep_service.get_status(u["id"])["status"]
-        if st not in ("ready", "generating") and u["okf_ready"]:
-            st = prep_service.ensure_generation(u["id"], u)["status"]   # never built, or failed: try again
-        statuses.append(st)
-        if st == "ready":
-            flash, _ = prep_service.load_items(u["id"])
-            name = u["display_name"] or u["filename"]
-            cards += [{"id": c["id"], "topic": c["topic"], "question": c["question"], "answer": c["answer"],
-                       "tip": c["explanation"], "source": name} for c in flash]
-    status = "generating" if "generating" in statuses else ("ready" if cards else "failed")
-    return {"status": status, "cards": cards}
+    def card(c, tip, source):
+        return {"id": c["id"], "topic": c["topic"], "question": c["question"], "answer": c["answer"], "tip": c[tip], "source": source}
+
+    if not chapters:                                # a test on content from before modules
+        cards = [card(c, "explanation", "") for uid in content_library.event_upload_ids(e) for c in prep_service.load_items(uid)[0]]
+        return {"status": "ready" if cards else "failed", "cards": cards}
+    question_bank.ensure([m["bank_key"] for m in chapters])
+    bank = question_bank.load([m["bank_key"] for m in chapters])
+    cards = [card(c, "tip", modules.name(m)) for m in chapters for c in bank[m["bank_key"]]["items"]["flashcards"]]
+    waiting = any(b["status"] in ("pending", "generating") for b in bank.values())
+    return {"status": "generating" if waiting else "ready" if cards else "failed", "cards": cards}
 
 
 async def _finalise_mcq(session_id: str, state: dict) -> dict:

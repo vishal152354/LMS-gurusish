@@ -46,7 +46,7 @@ export default function StudentLayout() {
       {!inTest && (
         <nav className="border-b border-border bg-card/60 backdrop-blur" aria-label="Student">
           <div className="mx-auto flex max-w-5xl gap-1 px-4">
-            {[['/student', 'My tests'], ['/student/gym', 'Gym activity']].map(([to, label]) => (
+            {[['/student', 'My tests'], ['/student/prep', 'Preparation'], ['/student/gym', 'Gym activity']].map(([to, label]) => (
               <NavLink key={to} to={to} end
                 className={({ isActive }) => cn('-mb-px border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
                   isActive ? 'border-accent text-accent' : 'border-transparent text-muted-foreground hover:text-foreground')}>

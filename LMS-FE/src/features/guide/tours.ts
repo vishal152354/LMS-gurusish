@@ -12,6 +12,11 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'test-card', title: 'A test card', text: 'It tells you how many questions and marks the test has. Press Start test when you’re ready.' },
     { target: 'tests-refresh', title: 'Not seeing a new test?', text: 'Press Refresh. Tests appear once your teacher adds you to the roster.' },
   ],
+  'student-prep': [
+    { title: 'Study any time', text: 'Your course book is here, lesson by lesson. You don’t need to wait for a test.' },
+    { target: 'prep-lessons', title: 'Tick your lessons', text: 'Pick one lesson, a few, or all of them.' },
+    { target: 'prep-actions', title: 'Choose how to study', text: 'Flip flashcards, read questions with answers, or try a practice test. You can repeat them as often as you like.' },
+  ],
   'test-intro': [
     { target: 'test-start', title: 'Before you begin', text: 'The test opens full-screen. Stay on this page — switching tabs is noticed! You’ll see your score and the answers only at the very end.' },
   ],
@@ -34,9 +39,10 @@ export const TOURS: Record<string, TourStep[]> = {
     { title: 'Welcome, Teacher!', text: 'I’ll show you how to go from a document to a finished test.' },
     { target: 'prof-nav', title: 'Your dashboard', text: 'Content → Events → Roster → Results. That’s the whole journey, left to right.' },
     { target: 'content-library', title: 'Step 1: your content library', text: 'Your admin uploads the course material. Anything marked Ready can be used for a test.' },
+    { target: 'content-lessons', title: 'What students can study', text: 'Each lesson has a switch. Lessons that are on show up in your students’ Preparation tab, with flashcards and practice questions.' },
   ],
   'prof-events': [
-    { target: 'event-form', title: 'Step 2: create a test', text: 'Give it a title and tick the content it’s based on — you can pick more than one.' },
+    { target: 'event-form', title: 'Step 2: create a test', text: 'Give it a title and tick the book, or only the lessons you want to test.' },
     { target: 'question-types', title: 'Pick question types and marks', text: 'Choose how many MCQs, fill-in-the-blanks and match-the-following questions you want, and how many marks each type is worth. I write them all at once.' },
     { target: 'create-test', title: 'Generate!', text: 'Press Create test. A progress bar shows each batch of questions as it’s written.' },
   ],

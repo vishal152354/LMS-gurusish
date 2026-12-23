@@ -86,6 +86,7 @@ export default function TestsPage() {
             <p className="max-w-sm text-sm text-muted-foreground">
               Tests appear here once your teacher adds {student.roll.startsWith('LMS-') ? 'your LMS email or roll number' : 'roll number'} <span className="font-semibold text-foreground tabular">{student.roll}</span> to an event roster.
             </p>
+            <Button asChild variant="outline" size="sm"><Link to="/student/prep"><BookOpen />Study while you wait</Link></Button>
           </CardContent>
         </Card>
       )}
@@ -138,7 +139,7 @@ export default function TestsPage() {
           <ul className="flex flex-col gap-3 text-sm">
             <li className="flex gap-3"><Clock className="mt-0.5 size-4 shrink-0 text-accent" /><span>You get <strong>one attempt</strong>. Once you start, finish it in one sitting.</span></li>
             {confirm?.mode === 'guided' && (
-              <li className="flex gap-3"><BookOpen className="mt-0.5 size-4 shrink-0 text-accent" /><span><strong>Guided test:</strong> study flashcards first, and see the right answer after every question.</span></li>
+              <li className="flex gap-3"><BookOpen className="mt-0.5 size-4 shrink-0 text-accent" /><span><strong>Preparation test:</strong> study flashcards first, and see the right answer after every question.</span></li>
             )}
             <li className="flex gap-3"><Maximize className="mt-0.5 size-4 shrink-0 text-accent" /><span>The test runs full-screen.</span></li>
             <li className="flex gap-3"><ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" /><span>Switching tabs or windows is logged; three switches flag the attempt for review.</span></li>
@@ -209,7 +210,7 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
             <span>{test.num_questions} questions</span>
             <span>{test.max_marks} marks</span>
           </>}
-          {test.mode === 'guided' && <span className="flex items-center gap-1 font-semibold text-accent"><GraduationCap className="size-4" />Guided</span>}
+          {test.mode === 'guided' && <span className="flex items-center gap-1 font-semibold text-accent"><GraduationCap className="size-4" />Preparation</span>}
         </div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
           {test.attempted ? (

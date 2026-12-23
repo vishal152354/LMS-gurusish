@@ -28,6 +28,7 @@ import { apiError } from '@/services/http'
 import { professorApi } from '@/services/professorApi'
 import type { ContentItem, EventSummary, QuestionType, TestMode, VarisaiSettingsInput, VoiceApp, VoiceOptions, VoiceSettingsInput } from '@/types/api'
 import { voiceAppName, VoiceSettingsChips } from '@/components/VoiceResultDetails'
+import { ContentPicker, moduleIdsOf, type Picks } from './ContentPicker'
 import { RecordingFields, SONG_LENGTHS } from './RecordingFields'
 import { DEFAULT_VARISAI, varisaiProblem, VoiceAppFields } from './VoiceAppFields'
 import { DEFAULT_VOICE, voiceSettingsValid } from './VoiceSettingsFields'
@@ -55,8 +56,8 @@ const TYPE_CARDS: { key: QuestionType; label: string; hint: string; icon: typeof
   { key: 'match', label: 'Match the following', hint: 'Pair 4 items correctly', icon: Shuffle },
 ]
 const MODES: { key: TestMode; label: string; hint: string; icon: typeof ListChecks }[] = [
-  { key: 'unguided', label: 'Unguided', hint: 'Exam. Answers and score only at the end.', icon: ClipboardCheck },
-  { key: 'guided', label: 'Guided', hint: 'Practice. Flashcards first, then the answer after every question.', icon: GraduationCap },
+  { key: 'unguided', label: 'Exam', hint: 'Answers and score only at the end.', icon: ClipboardCheck },
+  { key: 'guided', label: 'Preparation', hint: 'Flashcards first, then the answer after every question.', icon: GraduationCap },
   { key: 'voice', label: 'Voice assessment', hint: 'Students sing the Swarasthana Exercise or a Varisai Studio lesson. You get the voice-match score (out of 100) and the recording.', icon: Mic },
   { key: 'song', label: 'Song recording', hint: 'Students record a song in the music recorder. You get the score (out of 100) and the recording.', icon: Disc3 },
 ]
@@ -119,7 +120,7 @@ export default function EventsPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <TestTypeBadge test={ev} />
-                    {ev.mode !== 'voice' && ev.mode !== 'song' && <Badge>{ev.mode === 'guided' ? <><GraduationCap className="size-3" />Guided</> : <><ClipboardCheck className="size-3" />Unguided</>}</Badge>}
+                    {ev.mode !== 'voice' && ev.mode !== 'song' && <Badge>{ev.mode === 'guided' ? <><GraduationCap className="size-3" />Preparation</> : <><ClipboardCheck className="size-3" />Exam</>}</Badge>}
                     <Badge><CalendarDays className="size-3" />{moment(ev.event_date).format('D MMM YYYY')}</Badge>
                     <Badge variant={ev.roster_count ? 'accent' : 'warning'}><Users className="size-3" />{ev.roster_count} in roster</Badge>
                     <Badge variant={ev.completed ? 'success' : 'default'}><Check className="size-3" />{ev.completed} completed</Badge>
@@ -177,6 +178,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
   const [app, setApp] = useState<VoiceApp>('swarasthana')
   const [voiceOptions, setVoiceOptions] = useState<VoiceOptions | null>(null)
   const [song, setSong] = useState<{ song: string; instructions: string; duration_s: number; video: boolean }>({ song: '', instructions: '', duration_s: 120, video: true })
+  const [picks, setPicks] = useState<Picks>({})
   const isSong = form.watch('mode') === 'song'
   const isVoice = form.watch('mode') === 'voice'
   useEffect(() => {
@@ -216,7 +218,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
     setProgressId(pid); setVisible(true)
     try {
       const r = await professorApi.createEvent({
-        upload_ids: v.upload_ids, title: v.title, mode: v.mode, question_types: v.types,
+        upload_ids: v.upload_ids, module_ids: moduleIdsOf(content, v.upload_ids, picks), title: v.title, mode: v.mode, question_types: v.types,
         type_marks: v.marks, marks_per_question: v.marks.mcq, event_date: moment(v.event_date).format('YYYY-MM-DD'), progress_id: pid,
       })
       progress.finish()
@@ -226,8 +228,8 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
           description: `The AI could only write ${short.map((k) => `${r.question_types[k]} of ${r.requested[k]} ${SHORT[k]}`).join(', ')} from this content.`,
         })
       } else {
-        toast.success(`${v.mode === 'guided' ? 'Guided' : 'Unguided'} test created`, {
-          description: `${r.num_questions} questions, ${r.total_marks} marks.${v.mode === 'guided' ? ' Flashcards are being prepared in the background.' : ''} Add a roster to assign students.`,
+        toast.success(v.mode === 'guided' ? 'Preparation test created' : 'Exam created', {
+          description: `${r.num_questions} questions, ${r.total_marks} marks. Add a roster to assign students.`,
           action: { label: 'Review questions', onClick: () => navigate(`/teacher/events/${r.event_id}/questions`) },
         })
       }
@@ -309,33 +311,19 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
             {isVoice && <VoiceAppFields app={app} onApp={setApp} voice={voice} onVoice={setVoice} varisai={varisai} onVarisai={setVarisai} options={voiceOptions} />}
             {!sung && <FormField control={form.control} name="upload_ids" render={({ field }) => {
               const picked = new Set(field.value)
-              const toggle = (id: string) => field.onChange(picked.has(id) ? field.value.filter((x) => x !== id) : [...field.value, id])
               return (
                 <FormItem>
                   <div className="flex items-baseline justify-between gap-2">
                     <FormLabel>Content</FormLabel>
                     {content.length > 1 && (
                       <button type="button" className="text-xs font-semibold text-accent hover:underline cursor-pointer"
-                        onClick={() => field.onChange(picked.size === content.length ? [] : content.map((c) => c.upload_id))}>
+                        onClick={() => { setPicks({}); field.onChange(picked.size === content.length ? [] : content.map((c) => c.upload_id)) }}>
                         {picked.size === content.length ? 'Clear all' : 'Select all'}
                       </button>
                     )}
                   </div>
                   {content.length ? (
-                    <div className="flex max-h-56 flex-col gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted p-1.5" role="group" aria-label="Content to build the test from">
-                      {content.map((c) => {
-                        const on = picked.has(c.upload_id)
-                        return (
-                          <label key={c.upload_id}
-                            className={cn('flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors',
-                              on ? 'border-accent/50 bg-accent-soft font-semibold' : 'border-transparent bg-card hover:border-border-strong')}>
-                            <input type="checkbox" checked={on} onChange={() => toggle(c.upload_id)}
-                              className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
-                            <span className="min-w-0 flex-1 truncate">{c.display_name}</span>
-                          </label>
-                        )
-                      })}
-                    </div>
+                    <ContentPicker content={content} value={field.value} picks={picks} onChange={(ids, p) => { setPicks(p); field.onChange(ids) }} />
                   ) : (
                     <FormDescription>No content is ready yet. Your admin uploads course material — it appears here once it’s Ready.</FormDescription>
                   )}
