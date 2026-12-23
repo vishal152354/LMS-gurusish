@@ -41,10 +41,10 @@ export default function GymActivityPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="accent" size="sm">
-            <a href={practiceUrl} target="_blank" rel="noopener"><Mic />Voice Practice<ExternalLink className="opacity-70" /></a>
+            <a href={practiceUrl} target="_blank" rel="noopener"><Mic />Swarasthana Exercise<ExternalLink className="opacity-70" /></a>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <a href={studioUrl} target="_blank" rel="noopener"><Music />Lesson Studio<ExternalLink className="opacity-70" /></a>
+            <a href={studioUrl} target="_blank" rel="noopener"><Music />Varisai Studio<ExternalLink className="opacity-70" /></a>
           </Button>
           <Button variant="outline" size="sm" onClick={() => { setData(null); load() }}><RefreshCw />Refresh</Button>
         </div>
@@ -66,7 +66,7 @@ export default function GymActivityPage() {
       {s && (
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Stat icon={<Dumbbell />} label="Sessions" value={String(s.sessions)}
-            sub={`${s.voice_sessions} voice · ${s.studio_sessions} lesson`} />
+            sub={`${s.voice_sessions} Swarasthana · ${s.studio_sessions} Varisai`} />
           <Stat icon={<Clock />} label="Time practised" value={s.minutes >= 60 ? `${(s.minutes / 60).toFixed(1)} h` : `${Math.round(s.minutes)} min`} />
           <Stat icon={<Target />} label="Average voice match" value={s.average_score == null ? '—' : `${s.average_score}%`}
             sub={s.average_score == null ? 'Sing with the microphone on' : 'Across scored sessions'} />
@@ -80,7 +80,7 @@ export default function GymActivityPage() {
             <Dumbbell className="size-8 text-subtle-foreground" />
             <h2 className="text-lg font-semibold">No gym activity yet</h2>
             <p className="max-w-md text-sm text-muted-foreground">
-              Open Voice Practice or Lesson Studio from here and practise. Each session you finish appears on this page.
+              Open the Swarasthana Exercise or Varisai Studio from here and practise. Each session you finish appears on this page.
             </p>
           </CardContent>
         </Card>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Clock, Dumbbell, RefreshCw, Search, Target, Users } from 'lucide-react'
+import { CalendarClock, Clock, Dumbbell, ExternalLink, Mic, Music, RefreshCw, Search, Target, Users } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { GymSessionsTable, GymStat, scoreTone } from '@/features/gym/GymSessionsTable'
+import { env } from '@/lib/env'
 import { cn } from '@/lib/utils'
 import { apiError } from '@/services/http'
 import { professorApi, type TeacherGym, type TeacherGymStudent } from '@/services/professorApi'
@@ -56,7 +57,13 @@ export default function GymPage() {
       <PageHeader
         title="Gym activity"
         description="Music Gym practice by the students on your rosters. Practice isn’t marked; it shows who is practising and how they’re doing."
-        actions={<Button variant="outline" size="sm" onClick={() => { setData(null); load() }}><RefreshCw />Refresh</Button>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="accent" size="sm"><a href={`${env.musicPlatformUrl}/practice`} target="_blank" rel="noopener"><Mic />Swarasthana Exercise<ExternalLink className="opacity-70" /></a></Button>
+            <Button asChild variant="accent" size="sm"><a href={`${env.musicPlatformUrl}/studio`} target="_blank" rel="noopener"><Music />Varisai Studio<ExternalLink className="opacity-70" /></a></Button>
+            <Button variant="outline" size="sm" onClick={() => { setData(null); load() }}><RefreshCw />Refresh</Button>
+          </div>
+        }
       />
 
       {error && (

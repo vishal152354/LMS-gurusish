@@ -16,7 +16,7 @@ const duration = (sec: number) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.f
 /** Colour for a voice-match score: green from 75, amber from 50, red below. */
 export const scoreTone = (score: number) => (score >= 75 ? 'text-success-text' : score >= 50 ? 'text-warning-text' : 'text-destructive-text')
 
-/** Music Gym sessions, newest first, with an All / Voice Practice / Lesson Studio filter. */
+/** Music Gym sessions, newest first, with an All / Swarasthana Exercise / Varisai Studio filter. */
 export function GymSessionsTable({ activities, className }: { activities: GymActivity[]; className?: string }) {
   const [filter, setFilter] = useState<Filter>('all')
   const rows = useMemo(() => activities.filter((a) => filter === 'all' || a.kind === filter), [activities, filter])
@@ -24,7 +24,7 @@ export function GymSessionsTable({ activities, className }: { activities: GymAct
     <Card className={className}>
       <CardContent className="p-0">
         <div className="flex flex-wrap gap-1 border-b border-border p-3" role="tablist" aria-label="Filter sessions">
-          {([['all', 'All'], ['voice', 'Voice Practice'], ['studio', 'Lesson Studio']] as const).map(([k, label]) => (
+          {([['all', 'All'], ['voice', 'Swarasthana Exercise'], ['studio', 'Varisai Studio']] as const).map(([k, label]) => (
             <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}
               className={cn('rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                 filter === k ? 'bg-accent-soft text-accent' : 'text-muted-foreground hover:bg-muted')}>
@@ -50,9 +50,9 @@ export function GymSessionsTable({ activities, className }: { activities: GymAct
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Badge variant={a.kind === 'voice' ? 'accent' : 'default'}>
-                      {a.kind === 'voice' ? <Mic className="size-3" /> : <Music className="size-3" />}{a.kind === 'voice' ? 'Voice' : 'Lesson'}
+                      {a.kind === 'voice' ? <Mic className="size-3" /> : <Music className="size-3" />}{a.kind === 'voice' ? 'Swarasthana' : 'Varisai'}
                     </Badge>
-                    <span className="font-medium">{a.title}</span>
+                    <span className="font-medium">{a.kind === 'voice' ? 'Swarasthana Exercise' : a.title}</span>
                   </div>
                 </TableCell>
                 <TableCell>{a.raga || '—'}</TableCell>

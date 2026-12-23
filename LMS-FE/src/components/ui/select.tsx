@@ -40,3 +40,7 @@ export function SelectItem({ className, children, ...props }: React.ComponentPro
     </SelectPrimitive.Item>
   )
 }
+export const SelectGroup = SelectPrimitive.Group
+export function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
+  return <SelectPrimitive.Label className={cn('px-2 pb-1 pt-2 text-xs font-semibold text-muted-foreground', className)} {...props} />
+}

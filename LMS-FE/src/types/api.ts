@@ -39,7 +39,7 @@ export interface StudentTest {
   score: number | null
   grade: string | null
   certificate?: boolean      // a course-completion certificate is available to download
-  voice?: VoiceSettings | null   // voice assessment: the teacher's Voice Practice settings
+  voice?: VoiceSettings | null   // voice assessment: the teacher's settings
   song?: SongSettings | null     // song recording: what to sing
 }
 
@@ -250,7 +250,7 @@ export interface EventDetail {
 }
 
 export interface CreateEventInput {
-  voice?: VoiceSettingsInput
+  voice?: VoiceSettingsInput | VarisaiSettingsInput
   song?: SongSettings
   upload_ids?: string[]
   mode: TestMode
@@ -290,30 +290,57 @@ export interface RosterUploadResponse {
 }
 
 // ── Voice assessments (sung on the Gurusish Music Platform) ──
-/** The Voice Practice settings a teacher fixes for a voice assessment. */
-/** A Voice Practice setting the teacher can lock or leave to the student. */
+/** Where a voice assessment is sung. */
+export type VoiceApp = 'swarasthana' | 'varisai'
+/** A setting the teacher can lock or leave to the student. */
 export type VoiceSettingKey = 'raga' | 'principal_index' | 'key' | 'bpm' | 'program' | 'strictness' | 'drone'
 export interface VoiceSettings {
+  app?: VoiceApp                           // missing on older tests: swarasthana
   raga: string; raga_name: string
-  principal_index: number; middle_note: string
+  principal_index?: number; middle_note?: string        // swarasthana only, like program
   key: string; pitch: number
   bpm: number
-  program: string; program_name: string
+  program?: string; program_name?: string
+  lesson?: string; lesson_name?: string                 // varisai only, down to `times`
+  speed?: string; speed_name?: string
+  guru_mode?: string; guru_mode_name?: string
+  times?: number
   strictness: 'gentle' | 'standard' | 'strict'; strictness_name: string
   drone: boolean
   feedback: boolean
   student_can_change?: VoiceSettingKey[]   // missing on older tests: everything is locked
   student_changed?: VoiceSettingKey[]      // on a result: what the student chose themselves
+  duration_s?: number                      // recording length the teacher set (missing on older tests)
+  length_s?: number                        // the real length: a challenge routine has its own
+  video?: boolean                          // camera required, or not used
 }
 export interface VoiceSettingsInput {
   raga: string; principal_index: number; key: string; bpm: number; program: string
   strictness: VoiceSettings['strictness']; drone: boolean
   student_can_change: VoiceSettingKey[]
+  duration_s: number
+  video: boolean
+}
+/** Varisai Studio: the lesson, tempo, speed, style and repeats set the length, so students can't change them. */
+export interface VarisaiSettingsInput {
+  app: 'varisai'
+  lesson: string; raga: string; key: string; bpm: number
+  speed: string; guru_mode: string; rep_unit: string; times: number
+  strictness: VoiceSettings['strictness']; drone: boolean
+  student_can_change: VoiceSettingKey[]
+  video: boolean
+}
+type Option = { value: string; label: string }
+export interface VarisaiOptions {
+  categories: { name: string; lessons: { value: string; label: string; raga: string | null; beats: number }[] }[]
+  ragas: Option[]; speeds: Option[]; modes: Option[]; units: Option[]
+  max_seconds: number; max_rate: number; max_times: number
 }
 export interface VoiceOptions {
+  varisai: VarisaiOptions
   ragas: { value: string; label: string; default_middle: number; middle_notes: { value: number; label: string }[] }[]
   keys: { value: string; label: string }[]
-  programs: { value: string; label: string }[]
+  programs: { value: string; label: string; seconds: number | null }[]
   strictness: { value: VoiceSettings['strictness']; label: string }[]
 }
 /** How one swara went (from the music platform's per-note scoring). */
@@ -328,6 +355,9 @@ export interface VoiceDetails {
   duration_sec?: number | null
   completed_routine?: boolean | null
   settings?: VoiceSettings | null
+  audio?: boolean                 // the student's voice was submitted with the score
+  video?: boolean
+  takes?: number | null           // how many times they started recording
   swara_stats?: SwaraStat[]
 }
 export interface VoiceResult {
@@ -344,14 +374,17 @@ export interface VoiceResult {
 }
 
 // ── Song recordings (sung on camera in the music recorder) ──
-export interface SongSettings { song: string; instructions: string }
+/** Length and camera are null on tests made before teachers set them. */
+export interface SongSettings { song: string; instructions: string; duration_s: number | null; video: boolean | null }
 export interface SongDetails {
   song: string
   score: number
   auto_score: number
   duration_sec: number
   face_ok_percent: number | null
-  snapshot_ok: boolean
+  snapshot_ok: boolean | null
+  video?: boolean
+  face?: boolean                  // missing on older recordings, which all have a snapshot
   notes: number
   in_tune_percent: number
   average_cents_off: number

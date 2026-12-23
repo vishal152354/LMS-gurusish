@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import { cn, durationText } from '@/lib/utils'
 import { apiError } from '@/services/http'
 import { recorderApi, type FaceCheck, type SavedRecording } from '@/services/recorderApi'
 import { studentApi } from '@/services/studentApi'
@@ -21,7 +21,18 @@ const MAX_SECONDS = 10 * 60
 type Phase = 'live' | 'recording' | 'saving' | 'done'
 interface Singer { name: string; roll: string; song: string }
 /** Set when the recorder is used for a song recording test. */
-export interface SongAssignment extends Singer { eventId: string; title: string; instructions: string }
+export interface SongAssignment extends Singer {
+  eventId: string; title: string; instructions: string
+  durationS: number | null   // the teacher's length: the recording stops and submits by itself. null: older test, the student stops it
+  video: boolean | null      // camera required and the video kept / camera not used. null: older test, camera only checks the face
+}
+
+const VIDEO_TYPES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm']
+/** Record the camera and microphone together, small enough to submit (about 30 MB at the longest). */
+function videoRecorder(stream: MediaStream, seconds: number) {
+  const mimeType = VIDEO_TYPES.find((t) => MediaRecorder.isTypeSupported(t))
+  return new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 64_000, videoBitsPerSecond: Math.min(1_000_000, Math.round(240_000_000 / seconds)) })
+}
 interface Result { saved: SavedRecording; audioUrl: string; faceUrl: string }
 
 /** Turn the backend's shouted warnings into a calmer sentence. */
@@ -52,6 +63,7 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
   const [singer, setSinger] = useState<Singer>({ name: initial.name ?? '', roll: initial.roll ?? '', song: initial.song ?? '' })
   const [phase, setPhase] = useState<Phase>('live')
   const [camError, setCamError] = useState('')
+  const [, setOpened] = useState(0)                   // re-render once the devices answer
   const [check, setCheck] = useState<FaceCheck | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [okShare, setOkShare] = useState<{ ok: number; all: number }>({ ok: 0, all: 0 })
@@ -62,6 +74,11 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
   const streamRef = useRef<MediaStream | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
+  const filmRef = useRef<MediaRecorder | null>(null)
+  const filmChunksRef = useRef<Blob[]>([])
+  const camera = assignment?.video !== false          // off: the teacher chose voice only
+  const limit = assignment?.durationS ?? MAX_SECONDS
+  const fixed = !!assignment?.durationS
   const startedRef = useRef(0)
   const countsRef = useRef({ ok: 0, all: 0 })
   const phaseRef = useRef<Phase>('live')
@@ -72,7 +89,7 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
     setCamError('')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        video: camera && { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
         // Music, not speech: keep the voice as sung.
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
       })
@@ -84,11 +101,12 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
     } catch (e) {
       const name = (e as DOMException)?.name
       setCamError(name === 'NotAllowedError'
-        ? 'Camera and microphone access was blocked. Allow both in your browser’s address bar, then try again.'
-        : name === 'NotFoundError' ? 'No camera or microphone was found on this device.'
-          : 'Could not open the camera and microphone.')
+        ? `${camera ? 'Camera and microphone' : 'Microphone'} access was blocked. This test must be recorded: allow ${camera ? 'both' : 'it'} in your browser’s address bar, then try again.`
+        : name === 'NotFoundError' ? `No ${camera ? 'camera or ' : ''}microphone was found on this device.`
+          : `Could not open the ${camera ? 'camera and ' : ''}microphone.`)
     }
-  }, [])
+    setOpened((n) => n + 1)
+  }, [camera])
 
   useEffect(() => {
     void openDevices()
@@ -97,13 +115,14 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
         recorderRef.current.onstop = null   // leaving the page: don't save
         recorderRef.current.stop()
       }
+      if (filmRef.current?.state === 'recording') filmRef.current.stop()
       streamRef.current?.getTracks().forEach((t) => t.stop())
     }
   }, [openDevices])
 
   // Face check loop: one small frame at a time, never more than one in flight.
   useEffect(() => {
-    if (phase === 'saving' || phase === 'done') return
+    if (!camera || phase === 'saving' || phase === 'done') return
     let stopped = false
     let timer = 0
     const ctrl = new AbortController()
@@ -130,16 +149,16 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
     }
     void tick()
     return () => { stopped = true; ctrl.abort(); window.clearTimeout(timer) }
-  }, [phase])
+  }, [phase, camera])
 
-  // Recording clock, with the 10-minute limit.
+  // Recording clock. It stops at the teacher's length, or at 10 minutes.
   useEffect(() => {
     if (phase !== 'recording') return
     const id = window.setInterval(() => {
       const s = (performance.now() - startedRef.current) / 1000
       setElapsed(s)
-      if (s >= MAX_SECONDS) {
-        toast.info('Recordings stop at 10 minutes.')
+      if (s >= limit) {
+        if (!fixed) toast.info('Recordings stop at 10 minutes.')
         stop()
       }
     }, 250)
@@ -164,6 +183,14 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
     setElapsed(0)
     setUnsent(null)
     startedRef.current = performance.now()
+    filmRef.current = null
+    if (assignment?.video) {
+      filmChunksRef.current = []
+      const film = videoRecorder(stream, limit)
+      film.ondataavailable = (e) => { if (e.data.size) filmChunksRef.current.push(e.data) }
+      filmRef.current = film
+      film.start(1000)
+    }
     rec.start(1000)
     setPhase('recording')
   }
@@ -180,16 +207,18 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
     const durationS = (performance.now() - startedRef.current) / 1000
     try {
       const video = videoRef.current
-      const face = video ? await grab(video, 1280, 0.92) : null
-      if (!face) throw new Error('Could not take the face snapshot')
+      const face = camera && video ? await grab(video, 1280, 0.92) : null
+      if (camera && !face) throw new Error('Could not take the face snapshot')
+      const film = await stopFilm()
       const audio = await toWav(new Blob(chunksRef.current, { type: mimeType }))
       if (assignment) {
         await send(assignment.eventId, {
           event_id: assignment.eventId, roll_number: assignment.roll, durationS,
-          faceChecks: countsRef.current.all, faceOkChecks: countsRef.current.ok, audio, face,
+          faceChecks: countsRef.current.all, faceOkChecks: countsRef.current.ok, audio, face, video: film,
         })
         return
       }
+      if (!face) return
       const saved = await recorderApi.save({
         name: singer.name.trim(), roll: singer.roll.trim(), song: singer.song.trim(), durationS,
         faceChecks: countsRef.current.all, faceOkChecks: countsRef.current.ok, audio, face,
@@ -198,9 +227,18 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
       setPhase('done')
       toast.success('Recording saved')
     } catch (e) {
-      toast.error(assignment ? 'Your recording wasn’t sent' : 'Could not save the recording', { description: apiError(e) })
+      toast.error(assignment ? 'Your recording wasn’t submitted' : 'Could not save the recording', { description: apiError(e) })
       setPhase('live')
     }
+  }
+
+  /** The finished video, once the browser has handed over its last piece. */
+  function stopFilm() {
+    const film = filmRef.current
+    if (!film) return Promise.resolve(null)
+    const blob = () => new Blob(filmChunksRef.current, { type: film.mimeType || 'video/webm' })
+    if (film.state === 'inactive') return Promise.resolve(blob())
+    return new Promise<Blob>((resolve) => { film.onstop = () => resolve(blob()); film.stop() })
   }
 
   /** Send a test recording. If the connection drops, keep it so the student needn't sing again. */
@@ -209,12 +247,12 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
     setUnsent(null)
     try {
       const r = await studentApi.songSubmit(recording)
-      toast.success('Recording sent to your teacher', { description: `Your score: ${r.score} / ${r.max_marks}` })
+      toast.success('Submitted to your teacher', { description: `Your score: ${r.score} / ${r.max_marks}` })
       navigate(`/student/song-result/${eventId}`, { replace: true })
     } catch (e) {
       const status = isAxiosError(e) ? e.response?.status : undefined
       if (!status || status >= 500) setUnsent(() => () => void send(eventId, recording))
-      toast.error('Your recording wasn’t sent', { description: apiError(e) })
+      toast.error('Your recording wasn’t submitted', { description: apiError(e) })
       setPhase('live')
     }
   }
@@ -273,6 +311,11 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
             <>
               <div className="relative overflow-hidden rounded-2xl bg-black shadow-[0_20px_50px_rgb(108_93_211/0.15)]">
                 <video ref={videoRef} muted playsInline className="aspect-video w-full -scale-x-100 object-cover" />
+                {!camera && !camError && phase !== 'saving' && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
+                    <Mic className={cn('size-12', recording && 'animate-pulse')} /><p className="text-sm">Voice only. The camera is off.</p>
+                  </div>
+                )}
                 {check?.faces.map((f, i) => (
                   <div key={i}
                     className={cn('pointer-events-none absolute rounded-md border-2', f.ok ? 'border-success' : 'border-warning')}
@@ -291,7 +334,7 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
                 )}
                 {recording && (
                   <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-destructive px-3 py-1 text-xs font-bold text-white">
-                    <span className="size-2 animate-pulse rounded-full bg-white" />REC {clock(elapsed)}
+                    <span className="size-2 animate-pulse rounded-full bg-white" />REC {clock(fixed ? Math.max(0, Math.ceil(limit - elapsed)) : elapsed)}{fixed && ' left'}
                   </span>
                 )}
                 {camError && (
@@ -302,16 +345,16 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
                   </div>
                 )}
                 {phase === 'saving' && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold text-white">{assignment ? 'Sending and scoring your recording…' : 'Saving the recording…'}</div>
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold text-white">{assignment ? 'Submitting and scoring your recording…' : 'Saving the recording…'}</div>
                 )}
               </div>
-              <div role="status" aria-live="polite"
+              {camera && <div role="status" aria-live="polite"
                 className={cn('flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold',
                   !check ? 'bg-muted text-muted-foreground'
                     : check.ok ? 'bg-success-soft text-success-text' : 'bg-warning-soft text-warning-text')}>
                 {check?.ok ? <CheckCircle2 className="size-4 shrink-0" /> : <TriangleAlert className="size-4 shrink-0" />}
                 {!check ? (camError ? 'Camera is off' : 'Checking your face…') : friendly(check.status)}
-              </div>
+              </div>}
             </>
           )}
         </section>
@@ -323,8 +366,12 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
                 <h2 className="font-display text-lg font-bold">{assignment?.title ?? 'Song assessment'}</h2>
                 {assignment?.instructions && <p className="mt-1 text-sm font-semibold">{assignment.instructions}</p>}
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Sing with your whole face in view — one person, both eyes visible, centred in the frame. Your voice is recorded; the camera only checks your face and takes one snapshot at the end.
+                  {camera ? 'Sing with your whole face in view: one person, both eyes visible, centred in the frame. ' : ''}
+                  {assignment?.video ? 'You are being recorded on camera, and your teacher will see the video.'
+                    : camera ? 'Your voice is recorded; the camera only checks your face and takes one snapshot at the end.'
+                      : 'Only your voice is recorded.'}
                 </p>
+                {fixed && <p className="mt-2 rounded-lg bg-accent-soft px-3 py-2 text-sm font-semibold">You record for {durationText(limit)}. It stops and submits by itself.</p>}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="rec-name">Singer’s name</Label>
@@ -346,22 +393,25 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
               </div>
               {phase === 'live' && unsent && (
                 <div className="flex flex-col gap-2 rounded-lg bg-warning-soft p-3 text-sm">
-                  <p>Your recording is still here. Stay on this page, check your internet and send it again.</p>
-                  <Button onClick={unsent}><RotateCcw />Send again</Button>
+                  <p>Your recording is still here. Stay on this page, check your internet and submit it again.</p>
+                  <Button onClick={unsent}><RotateCcw />Submit again</Button>
                 </div>
               )}
-              {phase === 'live' && (
+              {phase === 'live' && !unsent && (
                 <Button size="lg" onClick={start} disabled={!ready}><Mic />Start recording</Button>
               )}
-              {recording && (
-                <Button size="lg" variant="destructive" onClick={stop}><Square />{assignment ? 'Stop and send' : 'Stop recording'} · {clock(elapsed)}</Button>
+              {recording && fixed && (
+                <div role="timer" className="rounded-lg bg-destructive px-4 py-3 text-center font-bold text-white">Recording · {clock(Math.max(0, Math.ceil(limit - elapsed)))} left</div>
               )}
-              {phase === 'saving' && <Button size="lg" loading disabled>{assignment ? 'Sending…' : 'Saving…'}</Button>}
+              {recording && !fixed && (
+                <Button size="lg" variant="destructive" onClick={stop}><Square />{assignment ? 'Stop and submit' : 'Stop recording'} · {clock(elapsed)}</Button>
+              )}
+              {phase === 'saving' && <Button size="lg" loading disabled>{assignment ? 'Submitting…' : 'Saving…'}</Button>}
               {phase === 'done' && <Button size="lg" variant="outline" onClick={again}><RotateCcw />Record again</Button>}
             </CardContent>
           </Card>
 
-          {(recording || phase === 'done') && (
+          {camera && (recording || phase === 'done') && (
             <Card>
               <CardContent className="p-6">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Face in view</p>
@@ -382,7 +432,7 @@ export default function MusicRecorderPage({ assignment }: { assignment?: SongAss
               </CardContent>
             </Card>
           )}
-          <p className="text-center text-xs text-subtle-foreground">{assignment ? 'You can send one recording. Your teacher can listen to it and sees the face snapshot.' : 'Up to 10 minutes per recording. Saved as a WAV file with a face snapshot.'}</p>
+          <p className="text-center text-xs text-subtle-foreground">{assignment ? `You can submit one recording. Your teacher can play it${camera && !assignment.video ? ' and sees the face snapshot' : ''}.` : 'Up to 10 minutes per recording. Saved as a WAV file with a face snapshot.'}</p>
         </aside>
       </main>
     </div>

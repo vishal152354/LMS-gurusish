@@ -137,7 +137,7 @@ def _set_event_progress(pid, stage, attempt=0, **extra):
 
 VOICE_MAX_MARKS = 100   # the music platform's voice-match score is out of 100
 
-# Voice Practice options on the Gurusish Music Platform (src/features/voice/engine/theory.ts)
+# Swarasthana Exercise options on the Gurusish Music Platform (src/features/voice/engine/theory.ts)
 VOICE_RAGAS = {
     "mmg": ("Mayamalavagowla", ["Sa", "Ri1", "Ga3", "Ma1", "Pa", "Dha1", "Ni3"]),
     "shankarabharanam": ("Shankarabharanam", ["Sa", "Ri2", "Ga3", "Ma1", "Pa", "Dha2", "Ni3"]),
@@ -145,10 +145,14 @@ VOICE_RAGAS = {
     "hamsadhvani": ("Hamsadhvani", ["Sa", "Ri2", "Ga3", "Pa", "Ni3"]),
     "hindolam": ("Hindolam", ["Sa", "Ga2", "Ma1", "Dha1", "Ni2"]),
 }
+VOICE_APPS = {"swarasthana": "Swarasthana Exercise", "varisai": "Varisai Studio"}   # voice assessments made before the choice: swarasthana
 VOICE_PITCHES = {"C": 130.81, "C#": 138.59, "D": 146.83, "D#": 155.56, "E": 164.81, "F": 174.61,
                  "F#": 185.0, "G": 196.0, "G#": 207.65, "A": 220.0, "A#": 233.08, "B": 246.94}
-VOICE_PROGRAMS = {"none": "Off (manual practice)", "warmup": "Warm-up Routine",
+VOICE_PROGRAMS = {"none": "Off", "warmup": "Warm-up Routine",
                   "speed": "Speed Builder", "endurance": "Endurance Challenge"}
+VOICE_PROGRAM_SECONDS = {"warmup": 62, "speed": 68, "endurance": 83}   # a routine's own length (beats / BPM per stage)
+VOICE_SECONDS = (15, 300)                                              # how long a teacher can make the recording
+SONG_SECONDS = (30, 600)
 VOICE_STRICTNESS = {"gentle": "Gentle (±35 cents)", "standard": "Standard (±25 cents)", "strict": "Strict (±15 cents)"}
 
 
@@ -159,7 +163,7 @@ VOICE_LABELS = {"raga": "raga", "principal_index": "middle note", "key": "key", 
 
 
 def voice_middle_notes(raga: str) -> list:
-    """Middle-note choices for a raga, as Voice Practice offers them: (scale index, label),
+    """Middle-note choices for a raga, as the Swarasthana Exercise offers them: (scale index, label),
     from upper Ma down to lower Dha."""
     swaras = VOICE_RAGAS[raga][1]
     n = len(swaras)
@@ -174,12 +178,36 @@ def voice_middle_notes(raga: str) -> list:
     return list(reversed(out))
 
 
+def clean_seconds(value, limits: tuple, default: int) -> int:
+    """The recording length a teacher set, in seconds."""
+    try:
+        s = int(default if value is None else value)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "The recording length must be a number of seconds.")
+    if not limits[0] <= s <= limits[1]:
+        raise HTTPException(400, f"The recording length must be from {limits[0]} seconds to {limits[1] // 60} minutes.")
+    return s
+
+
+def voice_sung_seconds(duration_s: int, bpm: int) -> float:
+    """How long the exercise really runs: a 4-beat count-in, then whole notes of 4 beats that best fit
+    the teacher's length. Same rule as assessmentStages() on the music platform."""
+    notes = max(1, int(duration_s * bpm / 240 + 0.5))
+    return (4 + 4 * notes) * 60 / bpm
+
+
 def clean_voice_config(v: Optional[dict]) -> dict:
-    """The teacher's Voice Practice settings, checked against what the music platform offers."""
+    """The teacher's settings for a voice assessment, checked against what the music platform offers.
+    "app" is the part of the platform it is sung in: the Swarasthana Exercise or Varisai Studio."""
     v = v or {}
+    app = v.get("app") or "swarasthana"
+    if app not in VOICE_APPS:
+        raise HTTPException(400, "Choose the Swarasthana Exercise or Varisai Studio.")
+    if app == "varisai":
+        return clean_varisai_config(v)
     raga = v.get("raga") or "mmg"
     if raga not in VOICE_RAGAS:
-        raise HTTPException(400, "Choose one of the ragas Voice Practice offers.")
+        raise HTTPException(400, "Choose one of the ragas the Swarasthana Exercise offers.")
     middle = {i for i, _ in voice_middle_notes(raga)}
     n = len(VOICE_RAGAS[raga][1])
     principal = int(v.get("principal_index", n))             # default: middle-octave Sa
@@ -206,10 +234,13 @@ def clean_voice_config(v: Optional[dict]) -> dict:
         raise HTTPException(400, "Unknown setting in the list students can change.")
     if program != "none" and "program" not in allowed:
         allowed = [k for k in allowed if k != "bpm"]         # a fixed routine sets its own tempo
-    return {"raga": raga, "raga_name": VOICE_RAGAS[raga][0], "principal_index": principal, "middle_note": label,
+    return {"app": app, "raga": raga, "raga_name": VOICE_RAGAS[raga][0], "principal_index": principal, "middle_note": label,
             "key": key, "pitch": VOICE_PITCHES[key], "bpm": bpm, "program": program,
             "program_name": VOICE_PROGRAMS[program], "strictness": strictness,
             "strictness_name": VOICE_STRICTNESS[strictness], "drone": bool(v.get("drone", True)),
+            "duration_s": (seconds := clean_seconds(v.get("duration_s"), VOICE_SECONDS, 60)),
+            "length_s": VOICE_PROGRAM_SECONDS.get(program, seconds),   # a routine has its own length
+            "video": bool(v.get("video", False)),                      # camera required, or not used at all
             "student_can_change": [k for k in VOICE_CHANGEABLE if k in allowed],
             "feedback": True}   # the microphone only scores with live voice feedback on
 
@@ -232,10 +263,12 @@ def voice_same_middle(raga: str, idx: int, new_raga: str) -> int:
 def voice_sung_config(cfg: dict, sung: dict) -> dict:
     """The settings a student sang with. Locked ones must be the teacher's (400 if not); values the
     music platform didn't send count as unchanged. "student_changed" lists what the student chose."""
+    if cfg.get("app") == "varisai":
+        return varisai_sung_config(cfg, sung)
     allowed = set(cfg.get("student_can_change") or [])
     got = {k: (cfg[k] if sung.get(k) is None else sung[k]) for k in VOICE_CHANGEABLE}
     if got["raga"] not in VOICE_RAGAS:
-        raise HTTPException(400, "That raga isn't one Voice Practice offers.")
+        raise HTTPException(400, "That raga isn't one the Swarasthana Exercise offers.")
     want = dict(cfg)
     if "raga" in allowed:
         want["principal_index"] = voice_same_middle(cfg["raga"], cfg["principal_index"], got["raga"])
@@ -246,10 +279,90 @@ def voice_sung_config(cfg: dict, sung: dict) -> dict:
     wrong = [VOICE_LABELS[k] for k in VOICE_CHANGEABLE if k not in allowed and got[k] != want[k]]
     if wrong:
         raise HTTPException(400, f"That session wasn't sung with your teacher's settings ({', '.join(wrong)}). Sing again "
-                                 "on the Voice Practice page opened from Pariksha, then send the new score.")
-    out = clean_voice_config({**got, "student_can_change": list(allowed)})
+                                 "on the page opened from Pariksha, then send the new score.")
+    out = clean_voice_config({**got, "student_can_change": list(allowed),
+                              "duration_s": cfg.get("duration_s"), "video": cfg.get("video", False)})
+    if "duration_s" not in cfg:                              # made before teachers set these
+        for k in ("duration_s", "length_s", "video"):
+            out.pop(k)
     out["student_can_change"] = list(cfg.get("student_can_change") or [])
     out["student_changed"] = [k for k in VOICE_CHANGEABLE if k in allowed and got[k] != cfg[k]]
+    return out
+
+
+# Varisai Studio's lessons and ragas, written by the music platform's scripts/export-lessons.ts
+_VARISAI = json.loads((Path(__file__).resolve().parent.parent / "services" / "varisai_lessons.json").read_text(encoding="utf-8"))
+VARISAI_LESSONS = {l["value"]: l for c in _VARISAI["categories"] for l in c["lessons"]}
+VARISAI_RAGAS = {r["value"]: r["label"] for r in _VARISAI["ragas"]}
+VARISAI_SPEEDS = {"1": "1st speed", "2": "2nd speed", "4": "3rd speed"}
+VARISAI_MODES = {"solo": "Sing along", "guru_shishya": "Guru-Shishya"}
+VARISAI_UNITS = {"line": "Every line", "2lines": "Every 2 lines", "4beats": "Every 4 beats", "8beats": "Every 8 beats"}
+VARISAI_TIMES = (1, 5)
+VARISAI_MAX_SECONDS = 600
+VARISAI_MAX_RATE = 240               # swaras a minute; faster ones are too short to score
+# The lesson, tempo, speed and repeats decide the length, so they are always the teacher's
+VARISAI_CHANGEABLE = ("raga", "key", "strictness", "drone")
+VARISAI_FIXED = {"lesson": "lesson", "bpm": "tempo", "speed": "speed", "guru_mode": "lesson style",
+                 "rep_unit": "repetition", "times": "times through"}
+
+
+def varisai_seconds(beats: int, bpm: int, speed: str, guru_mode: str, times: int) -> float:
+    """How long a lesson plays: 4 beats in and 4 out, and every swara once (twice in Guru-Shishya,
+    where the guru leads each phrase). Same as PlaybackController on the music platform."""
+    return 60 / bpm * (8 + beats * times * (2 if guru_mode == "guru_shishya" else 1) / int(speed))
+
+
+def clean_varisai_config(v: dict) -> dict:
+    lesson = VARISAI_LESSONS.get(v.get("lesson") or "sarali_1")
+    if not lesson:
+        raise HTTPException(400, "Choose one of Varisai Studio's lessons.")
+
+    def pick(name, options, default, message):
+        value = str(v.get(name) or default)
+        if value not in options:
+            raise HTTPException(400, message)
+        return value
+    raga = pick("raga", VARISAI_RAGAS, lesson["raga"] or "mayamalavagowla", "Choose one of the ragas Varisai Studio offers.")
+    key = pick("key", VOICE_PITCHES, "C", "Choose a key (pitch of Sa) from C to B.")
+    speed = pick("speed", VARISAI_SPEEDS, "1", "Choose 1st, 2nd or 3rd speed.")
+    mode = pick("guru_mode", VARISAI_MODES, "solo", "Choose Sing along or Guru-Shishya.")
+    unit = pick("rep_unit", VARISAI_UNITS, "line", "Choose how much the guru sings at a time.")
+    strictness = pick("strictness", VOICE_STRICTNESS, "standard", "Choose a scoring strictness.")
+    try:
+        bpm, times = int(v.get("bpm") or 60), int(v.get("times") or 1)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Tempo and times through must be numbers.")
+    if not 30 <= bpm <= 240:
+        raise HTTPException(400, "Tempo must be between 30 and 240 BPM.")
+    if bpm * int(speed) > VARISAI_MAX_RATE:
+        raise HTTPException(400, f"That is too fast to score. At {VARISAI_SPEEDS[speed]}, use {VARISAI_MAX_RATE // int(speed)} BPM or less.")
+    if not VARISAI_TIMES[0] <= times <= VARISAI_TIMES[1]:
+        raise HTTPException(400, f"Students can sing the lesson {VARISAI_TIMES[0]} to {VARISAI_TIMES[1]} times.")
+    seconds = round(varisai_seconds(lesson["beats"], bpm, speed, mode, times))
+    if seconds > VARISAI_MAX_SECONDS:
+        raise HTTPException(400, f"That recording would last over {VARISAI_MAX_SECONDS // 60} minutes. Choose a faster tempo or fewer times through.")
+    allowed = v.get("student_can_change") or []
+    if not isinstance(allowed, list) or any(k not in VARISAI_CHANGEABLE for k in allowed):
+        raise HTTPException(400, "Unknown setting in the list students can change.")
+    return {"app": "varisai", "lesson": lesson["value"], "lesson_name": lesson["label"],
+            "raga": raga, "raga_name": VARISAI_RAGAS[raga], "key": key, "pitch": VOICE_PITCHES[key], "bpm": bpm,
+            "speed": speed, "speed_name": VARISAI_SPEEDS[speed], "guru_mode": mode, "guru_mode_name": VARISAI_MODES[mode],
+            "rep_unit": unit, "times": times, "strictness": strictness, "strictness_name": VOICE_STRICTNESS[strictness],
+            "drone": bool(v.get("drone", True)), "duration_s": seconds, "length_s": seconds, "video": bool(v.get("video", False)),
+            "student_can_change": [k for k in VARISAI_CHANGEABLE if k in allowed], "feedback": True}
+
+
+def varisai_sung_config(cfg: dict, sung: dict) -> dict:
+    """voice_sung_config() for Varisai Studio."""
+    allowed = cfg.get("student_can_change") or []
+    names = {**VARISAI_FIXED, **{k: VOICE_LABELS[k] for k in VARISAI_CHANGEABLE}}
+    got = {k: (cfg[k] if sung.get(k) in (None, "") else sung[k]) for k in names}
+    wrong = [label for k, label in names.items() if k not in allowed and got[k] != cfg[k]]
+    if wrong:
+        raise HTTPException(400, f"That lesson wasn't sung with your teacher's settings ({', '.join(wrong)}). Sing again "
+                                 "on the page opened from Pariksha, then submit.")
+    out = clean_varisai_config({**cfg, **got})
+    out["student_changed"] = [k for k in VARISAI_CHANGEABLE if k in allowed and got[k] != cfg[k]]
     return out
 
 
@@ -274,8 +387,13 @@ async def voice_options(token: str):
         "ragas": [{"value": k, "label": name, "middle_notes": [{"value": i, "label": l} for i, l in voice_middle_notes(k)],
                    "default_middle": len(sw)} for k, (name, sw) in VOICE_RAGAS.items()],
         "keys": [{"value": k, "label": k} for k in VOICE_PITCHES],
-        "programs": [{"value": k, "label": l} for k, l in VOICE_PROGRAMS.items()],
+        "programs": [{"value": k, "label": l, "seconds": VOICE_PROGRAM_SECONDS.get(k)} for k, l in VOICE_PROGRAMS.items()],
         "strictness": [{"value": k, "label": l} for k, l in VOICE_STRICTNESS.items()],
+        "varisai": {"categories": _VARISAI["categories"], "ragas": _VARISAI["ragas"],
+                    "speeds": [{"value": k, "label": l} for k, l in VARISAI_SPEEDS.items()],
+                    "modes": [{"value": k, "label": l} for k, l in VARISAI_MODES.items()],
+                    "units": [{"value": k, "label": l} for k, l in VARISAI_UNITS.items()],
+                    "max_seconds": VARISAI_MAX_SECONDS, "max_rate": VARISAI_MAX_RATE, "max_times": VARISAI_TIMES[1]},
     }
 
 
@@ -306,15 +424,18 @@ def _create_voice_event(prof: dict, req) -> dict:
 
 
 def song_config_of(e) -> Optional[dict]:
-    """A song recording test's settings: the song to sing and the teacher's instructions."""
+    """A song recording test's settings: the song to sing, the teacher's instructions, how long the
+    recording is and whether it's on camera. The last two are None on tests made before teachers set
+    them: the student stops the recording, and the camera only checks their face."""
     if "mode" not in e.keys() or e["mode"] != "song":
         return None
     try:
         c = e["voice_config"]
         c = json.loads(c) if isinstance(c, str) else c
-        return {"song": c.get("song", ""), "instructions": c.get("instructions", "")}
+        return {"song": c.get("song", ""), "instructions": c.get("instructions", ""),
+                "duration_s": c.get("duration_s"), "video": c.get("video")}
     except Exception:
-        return {"song": "", "instructions": ""}
+        return {"song": "", "instructions": "", "duration_s": None, "video": None}
 
 
 def _create_song_event(prof: dict, req) -> dict:
@@ -324,7 +445,9 @@ def _create_song_event(prof: dict, req) -> dict:
         raise HTTPException(400, "Give the song recording test a title.")
     given = req.song or {}
     config = {"song": str(given.get("song") or "").strip()[:120],
-              "instructions": str(given.get("instructions") or "").strip()[:500]}
+              "instructions": str(given.get("instructions") or "").strip()[:500],
+              "duration_s": clean_seconds(given.get("duration_s"), SONG_SECONDS, 120),
+              "video": bool(given.get("video", True))}
     event_id = str(uuid.uuid4())
     now = datetime.utcnow().isoformat()
     conn = get_conn()
@@ -372,7 +495,7 @@ class CreateEventRequest(BaseModel):
     # "unguided": answers only at the end (exam). "guided": flashcards to study first,
     # and the right answer + explanation shown after every question (practice).
     mode:               str = "unguided"
-    # mode "voice": the Voice Practice settings the student must sing with (see clean_voice_config)
+    # mode "voice": the settings the student must sing with (see clean_voice_config)
     voice:              Optional[dict] = None
     # mode "song": {"song": what to sing, "instructions": shown to the student}; both optional
     song:               Optional[dict] = None
@@ -790,6 +913,7 @@ async def delete_event(event_id: str, token: str):
         raise HTTPException(404, "Event not found")
     # The test's attempts go with it (marks, integrity log, sessions), as the UI warns
     sessions = "SELECT id FROM viva_sessions WHERE event_id=?"
+    logs = [r["question_log"] for r in conn.execute("SELECT question_log FROM viva_sessions WHERE event_id=?", (event_id,)).fetchall()]
     conn.execute(f"DELETE FROM marks         WHERE session_id IN ({sessions})", (event_id,))
     conn.execute(f"DELETE FROM integrity_log WHERE session_id IN ({sessions})", (event_id,))
     conn.execute("DELETE FROM viva_sessions  WHERE event_id=?", (event_id,))
@@ -799,6 +923,8 @@ async def delete_event(event_id: str, token: str):
     conn.execute("DELETE FROM viva_events    WHERE id=?",       (event_id,))
     conn.commit()
     conn.close()
+    from .recorder import remove_for_logs
+    remove_for_logs(logs)                                    # and so do students' recordings
     return {"ok": True}
 
 

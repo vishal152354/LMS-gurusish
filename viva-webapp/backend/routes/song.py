@@ -8,6 +8,7 @@ can listen to the recording and change the score.
 import json
 import uuid
 from datetime import timedelta
+from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -75,7 +76,8 @@ async def submit(
     face_checks: int = Form(0),
     face_ok_checks: int = Form(0),
     audio: UploadFile = File(...),
-    face: UploadFile = File(...),
+    face: Optional[UploadFile] = File(None),
+    video: Optional[UploadFile] = File(None),
 ):
     """Save and score a student's recording. One recording per student and test."""
     from . import viva as viva_routes
@@ -87,15 +89,25 @@ async def submit(
     finally:
         conn.close()                       # scoring takes a few seconds: don't hold a connection
     config = song_config_of(e) or {}
+    on_camera, length = config.get("video"), config.get("duration_s")
+    if on_camera is not False and not face:
+        raise HTTPException(400, "This test is sung on camera. Allow the camera and record again.")
+    if on_camera and not video:
+        raise HTTPException(400, "The video is missing. This test must be recorded on camera.")
+    if on_camera is False:
+        face = video = None                # the teacher switched the camera off: keep nothing from it
+    if length and not length - 3 <= duration_s <= length + 10:
+        raise HTTPException(400, f"Your teacher set this recording to {length} seconds. Record it again to the end.")
     meta = await recorder.store(name if len(name) > 1 else roll, roll, config.get("song") or e["title"], duration_s,
-                                face_checks, face_ok_checks, audio, face, inspect=_inspect, extra={"event_id": event_id})
+                                face_checks, face_ok_checks, audio, face, inspect=_inspect, extra={"event_id": event_id},
+                                video=video if on_camera else None)
     found = meta["analysis"]
     score, pct = found["score"], found["score"] / SONG_MAX
     song = {"recording_id": meta["id"], "song": config.get("song", ""), "score": score, "auto_score": score,
             "duration_sec": meta["duration_s"], "face_ok_percent": meta["face_ok_percent"],
             "snapshot_ok": meta["snapshot_ok"], "notes": found["notes"], "in_tune_percent": found["in_tune_percent"],
             "average_cents_off": found["average_cents_off"], "singing_seconds": found["singing_seconds"],
-            "teacher_marked": False, "comment": ""}
+            "video": bool(meta["video"]), "face": face is not None, "teacher_marked": False, "comment": ""}
     entry = {
         "question_number": 1, "node": "Song recording", "level": "medium", "is_followup": False, "type": "song",
         "question": f"Song recording{': ' + config['song'] if config.get('song') else ''}",
@@ -154,18 +166,38 @@ def _teacher_attempt(conn, event_id: str, roll: str, token: str):
 
 @teacher_router.get("/{event_id}/song/{roll_number}/{part}")
 async def recording(event_id: str, roll_number: str, part: str, token: str):
-    """The recording (`audio`) or the snapshot taken at the end (`face`). Only the test's own teacher."""
+    """The recording (`audio`, `video`) or the snapshot taken at the end (`face`). Only the test's own teacher."""
     names = {"audio": ("audio.wav", "audio/wav"), "face": ("face.jpg", "image/jpeg")}
-    if part not in names:
+    if part not in names and part != "video":
         raise HTTPException(404, "Recording not found")
     conn = get_conn()
     try:
         _, log = _teacher_attempt(conn, event_id, roll_number, token)
     finally:
         conn.close()
+    if part == "video":
+        return recorder.media_response(log[0]["song"]["recording_id"], "video")
     name, kind = names[part]
     return FileResponse(recorder.recording_file(log[0]["song"]["recording_id"], name), media_type=kind,
                         headers={"Cache-Control": "private, no-store"})
+
+
+@teacher_router.get("/{event_id}/voice/{roll_number}/{part}")
+async def voice_recording(event_id: str, roll_number: str, part: str, token: str):
+    """What a student submitted for a voice assessment: `audio` (their voice) or `video`. Only the test's own teacher."""
+    from .professor import _auth, _owned_event
+    if part not in ("audio", "video"):
+        raise HTTPException(404, "Recording not found")
+    _owned_event(event_id, _auth(token))
+    conn = get_conn()
+    try:
+        r = conn.execute("SELECT question_log FROM viva_sessions WHERE event_id=? AND student_id=? AND session_status='completed' "
+                         "ORDER BY end_time DESC LIMIT 1", (event_id, roll_number.strip().upper())).fetchone()
+    finally:
+        conn.close()
+    log = (json.loads(r["question_log"] or "[]") if isinstance(r["question_log"], str) else r["question_log"]) if r else None
+    recording_id = ((log[0].get("voice") or {}) if log else {}).get("recording_id")
+    return recorder.media_response(recording_id, "vocal" if part == "audio" else "video")
 
 
 class Remark(BaseModel):

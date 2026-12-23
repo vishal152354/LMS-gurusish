@@ -22,12 +22,14 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { GEN_STEPS, generationLabel, useGenerationProgress } from '@/hooks/useGenerationProgress'
 import { useTour } from '@/features/guide/guideContext'
-import { cn, uuid } from '@/lib/utils'
+import { cn, durationText, uuid } from '@/lib/utils'
 import { apiError } from '@/services/http'
 import { professorApi } from '@/services/professorApi'
-import type { ContentItem, EventSummary, QuestionType, TestMode, VoiceSettingsInput } from '@/types/api'
-import { VoiceSettingsChips } from '@/components/VoiceResultDetails'
-import { DEFAULT_VOICE, VoiceSettingsFields, voiceSettingsValid } from './VoiceSettingsFields'
+import type { ContentItem, EventSummary, QuestionType, TestMode, VarisaiSettingsInput, VoiceApp, VoiceOptions, VoiceSettingsInput } from '@/types/api'
+import { voiceAppName, VoiceSettingsChips } from '@/components/VoiceResultDetails'
+import { RecordingFields, SONG_LENGTHS } from './RecordingFields'
+import { DEFAULT_VARISAI, varisaiProblem, VoiceAppFields } from './VoiceAppFields'
+import { DEFAULT_VOICE, voiceSettingsValid } from './VoiceSettingsFields'
 
 const count = z.coerce.number().int().min(0).max(30)
 const mark = z.coerce.number().int('Whole numbers only').min(1, 'At least 1 mark').max(100, 'At most 100 marks')
@@ -54,8 +56,8 @@ const TYPE_CARDS: { key: QuestionType; label: string; hint: string; icon: typeof
 const MODES: { key: TestMode; label: string; hint: string; icon: typeof ListChecks }[] = [
   { key: 'unguided', label: 'Unguided', hint: 'Exam. Answers and score only at the end.', icon: ClipboardCheck },
   { key: 'guided', label: 'Guided', hint: 'Practice. Flashcards first, then the answer after every question.', icon: GraduationCap },
-  { key: 'voice', label: 'Voice assessment', hint: 'Students sing on the Gurusish Music Platform; their voice-match score (out of 100) comes back here.', icon: Mic },
-  { key: 'song', label: 'Song recording', hint: 'Students record a song on camera in the music recorder. You get the score (out of 100) and the recording.', icon: Disc3 },
+  { key: 'voice', label: 'Voice assessment', hint: 'Students sing the Swarasthana Exercise or a Varisai Studio lesson. You get the voice-match score (out of 100) and the recording.', icon: Mic },
+  { key: 'song', label: 'Song recording', hint: 'Students record a song in the music recorder. You get the score (out of 100) and the recording.', icon: Disc3 },
 ]
 const SHORT: Record<QuestionType, string> = { mcq: 'MCQ', fill_blank: 'fill-in', match: 'match' }
 type FormValues = z.infer<typeof schema>
@@ -100,8 +102,8 @@ export default function EventsPage() {
                     <div className="min-w-0">
                       <h3 className="truncate text-lg font-semibold">{ev.title}</h3>
                       <p className="truncate text-sm text-muted-foreground">
-                        {ev.mode === 'song' ? `Song recording${ev.song?.song ? ` · ${ev.song.song}` : ''} · out of 100` : ev.mode === 'voice'
-                          ? 'Voice assessment · Gurusish Music Platform · out of 100'
+                        {ev.mode === 'song' ? `Song recording${ev.song?.song ? ` · ${ev.song.song}` : ''}${ev.song?.duration_s ? ` · ${durationText(ev.song.duration_s)} · ${ev.song.video ? 'camera required' : 'no camera'}` : ''} · out of 100` : ev.mode === 'voice'
+                          ? `Voice assessment · ${voiceAppName(ev.voice)} · out of 100`
                           : `${ev.num_questions} questions · ${ev.total_marks ?? ev.num_questions * ev.marks_per_question} marks · ${ev.content_name}`}
                       </p>
                       {ev.mode === 'voice' && ev.voice && <VoiceSettingsChips settings={ev.voice} className="mt-1.5" />}
@@ -141,7 +143,7 @@ export default function EventsPage() {
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogTitle>Delete “{toDelete?.title}”?</AlertDialogTitle>
-          <AlertDialogDescription>Its roster, question paper and all student results are removed. This can’t be undone.</AlertDialogDescription>
+          <AlertDialogDescription>Its roster, question paper, student results and recordings are removed. This can’t be undone.</AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={() => toDelete && remove(toDelete)}>Delete event</AlertDialogAction>
@@ -173,9 +175,15 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
   }, [preselect, content, form])
 
   const [voice, setVoice] = useState<VoiceSettingsInput>(DEFAULT_VOICE)
-  const [song, setSong] = useState({ song: '', instructions: '' })
+  const [varisai, setVarisai] = useState<VarisaiSettingsInput>(DEFAULT_VARISAI)
+  const [app, setApp] = useState<VoiceApp>('swarasthana')
+  const [voiceOptions, setVoiceOptions] = useState<VoiceOptions | null>(null)
+  const [song, setSong] = useState<{ song: string; instructions: string; duration_s: number; video: boolean }>({ song: '', instructions: '', duration_s: 120, video: true })
   const isSong = form.watch('mode') === 'song'
   const isVoice = form.watch('mode') === 'voice'
+  useEffect(() => {
+    if (isVoice && !voiceOptions) professorApi.voiceOptions().then(setVoiceOptions).catch((e) => toast.error(apiError(e)))
+  }, [isVoice, voiceOptions])
   const sung = isSong || isVoice            // no content, questions or marks to choose
   const types = form.watch('types')
   const marks = form.watch('marks')
@@ -186,9 +194,10 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
 
   async function onSubmit(v: FormValues) {
     if (v.mode === 'voice') {
-      if (!voiceSettingsValid(voice)) return toast.error('Enter a tempo from 30 to 240 BPM.')
+      const problem = app === 'varisai' ? varisaiProblem(varisai, voiceOptions?.varisai) : voiceSettingsValid(voice) ? null : 'Enter a tempo from 30 to 240 BPM.'
+      if (problem) return toast.error(problem)
       try {
-        await professorApi.createEvent({ title: v.title, mode: 'voice', voice, event_date: moment(v.event_date).format('YYYY-MM-DD') })
+        await professorApi.createEvent({ title: v.title, mode: 'voice', voice: app === 'varisai' ? varisai : voice, event_date: moment(v.event_date).format('YYYY-MM-DD') })
         toast.success('Voice assessment created', { description: 'Add a roster to assign students. Scores are out of 100.' })
         form.reset({ ...v, title: '' })
         onCreated()
@@ -200,7 +209,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
         await professorApi.createEvent({ title: v.title, mode: 'song', song, event_date: moment(v.event_date).format('YYYY-MM-DD') })
         toast.success('Song recording test created', { description: 'Add a roster to assign students. Scores are out of 100.' })
         form.reset({ ...v, title: '' })
-        setSong({ song: '', instructions: '' })
+        setSong((s) => ({ ...s, song: '', instructions: '' }))
         onCreated()
       } catch (e) { toast.error('Could not create the test', { description: apiError(e) }) }
       return
@@ -278,16 +287,15 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
               <div className="rounded-lg border border-accent/30 bg-accent-soft/50 p-3 text-sm">
                 <p className="font-semibold">How a voice assessment works</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Rostered students press <b>Start voice assessment</b> in Pariksha and go straight to Voice Practice on the Gurusish
-                  Music Platform, set up with the settings below. You decide which settings they can change. They press Start, sing, and send the score back. It appears in your Results
-                  under the <b>Voice assessment</b> category, out of 100. Each student sends one score.
+                  Rostered students press <b>Start voice assessment</b> in Pariksha and go straight to the exercise you choose, set up with the settings below. You decide which settings they can change. They record once and press Submit. The score (out of 100) and the recording
+                  appear in your Results under the <b>Voice assessment</b> category.
                 </p>
               </div>
             )}
             {isSong && (
               <div className="flex flex-col gap-3 rounded-lg border border-accent/30 bg-accent-soft/50 p-3">
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Each student sends one recording. Pariksha scores how well the notes are in tune; in Results you can listen, see the face check and change the score.
+                  Each student submits one recording. Pariksha scores how well the notes are in tune; in Results you can play it and change the score.
                 </p>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="song-name">Song to sing <span className="font-normal text-subtle-foreground">(optional)</span></Label>
@@ -299,7 +307,8 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
                 </div>
               </div>
             )}
-            {isVoice && <VoiceSettingsFields value={voice} onChange={setVoice} />}
+            {isSong && <RecordingFields seconds={song.duration_s} video={song.video} lengths={SONG_LENGTHS} onChange={(p) => setSong((s) => ({ ...s, ...p }))} />}
+            {isVoice && <VoiceAppFields app={app} onApp={setApp} voice={voice} onVoice={setVoice} varisai={varisai} onVarisai={setVarisai} options={voiceOptions} />}
             {!sung && <FormField control={form.control} name="upload_ids" render={({ field }) => {
               const picked = new Set(field.value)
               const toggle = (id: string) => field.onChange(picked.has(id) ? field.value.filter((x) => x !== id) : [...field.value, id])

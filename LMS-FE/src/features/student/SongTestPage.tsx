@@ -28,6 +28,7 @@ export default function SongTestPage() {
     <MusicRecorderPage assignment={{
       eventId, title: test.title, name: student.name, roll: student.roll,
       song: test.song?.song ?? '', instructions: test.song?.instructions ?? '',
+      durationS: test.song?.duration_s ?? null, video: test.song?.video ?? null,
     }} />
   )
 }

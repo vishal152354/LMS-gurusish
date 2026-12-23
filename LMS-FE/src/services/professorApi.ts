@@ -62,8 +62,11 @@ export const professorApi = {
   },
   results: (event_id: string) => http.get<EventResults>(`/professor/events/${event_id}/results`).then((r) => r.data),
   /** A student's song recording ('audio') or the snapshot taken at its end ('face'). */
-  songFileUrl: (event_id: string, roll: string, part: 'audio' | 'face', token: string) =>
+  songFileUrl: (event_id: string, roll: string, part: 'audio' | 'face' | 'video', token: string) =>
     `${http.defaults.baseURL ?? ''}/professor/events/${event_id}/song/${encodeURIComponent(roll)}/${part}?token=${encodeURIComponent(token)}`,
+  /** What a student submitted for a voice assessment. */
+  voiceFileUrl: (event_id: string, roll: string, part: 'audio' | 'video', token: string) =>
+    `${http.defaults.baseURL ?? ''}/professor/events/${event_id}/voice/${encodeURIComponent(roll)}/${part}?token=${encodeURIComponent(token)}`,
   songScore: (event_id: string, roll: string, score: number, comment: string) =>
     http.put<{ score: number; grade: string }>(`/professor/events/${event_id}/song/${encodeURIComponent(roll)}/score`, { score, comment }).then((r) => r.data),
   exportUrl: (event_id: string, token: string) =>

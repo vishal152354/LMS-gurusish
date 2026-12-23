@@ -10,6 +10,7 @@ import type { SongDetails } from '@/types/api'
 export interface SongTeacherTools {
   audioUrl: string
   faceUrl: string
+  videoUrl: string
   save: (score: number, comment: string) => Promise<void>
 }
 
@@ -28,8 +29,9 @@ export function SongResultDetails({ song, teacher }: { song: SongDetails; teache
       {song.song && <p className="text-sm">Song: <span className="font-semibold">{song.song}</span></p>}
       {teacher && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <img src={teacher.faceUrl} alt="Snapshot taken at the end of the recording" loading="lazy" className="h-20 w-auto self-start rounded-lg border border-border" />
-          <audio controls preload="none" src={teacher.audioUrl} className="w-full min-w-0 flex-1" />
+          {song.video ? <video controls playsInline preload="none" poster={teacher.faceUrl} src={teacher.videoUrl} className="aspect-video w-full rounded-lg bg-black sm:w-64" />
+            : song.face !== false && <img src={teacher.faceUrl} alt="Snapshot taken at the end of the recording" loading="lazy" className="h-20 w-auto self-start rounded-lg border border-border" />}
+          <audio controls preload="none" src={teacher.audioUrl} aria-label="The recording’s sound" className="w-full min-w-0 flex-1" />
         </div>
       )}
       <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">

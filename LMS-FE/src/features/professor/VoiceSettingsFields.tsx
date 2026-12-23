@@ -1,21 +1,21 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Lock, LockOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
-import { professorApi } from '@/services/professorApi'
+import { cn, durationText } from '@/lib/utils'
+import { RecordingFields, VOICE_LENGTHS } from './RecordingFields'
 import type { VoiceOptions, VoiceSettingKey, VoiceSettingsInput } from '@/types/api'
 
 export const DEFAULT_VOICE: VoiceSettingsInput = {
   raga: 'mmg', principal_index: 7, key: 'G#', bpm: 60, program: 'none', strictness: 'standard', drone: true, student_can_change: [],
+  duration_s: 60, video: false,
 }
 
 const ALL: VoiceSettingKey[] = ['raga', 'principal_index', 'key', 'bpm', 'program', 'strictness', 'drone']
 
 /** One setting with its lock switch: red = locked for students, green = students can change it. */
-function Setting({ label, open, onToggle, hint, badHint, children, className, fixed }: {
+export function Setting({ label, open, onToggle, hint, badHint, children, className, fixed }: {
   label: string; open: boolean; onToggle: () => void; hint?: string; badHint?: boolean; children: ReactNode; className?: string
   fixed?: boolean   // the switch does nothing here (a routine sets the tempo)
 }) {
@@ -38,7 +38,7 @@ function Setting({ label, open, onToggle, hint, badHint, children, className, fi
   )
 }
 
-function Choice({ label, value, onChange, options }: {
+export function Choice({ label, value, onChange, options }: {
   label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]
 }) {
   return (
@@ -49,12 +49,8 @@ function Choice({ label, value, onChange, options }: {
   )
 }
 
-/** The Voice Practice settings for a voice assessment, and which of them students may change. */
-export function VoiceSettingsFields({ value, onChange }: { value: VoiceSettingsInput; onChange: (v: VoiceSettingsInput) => void }) {
-  const [options, setOptions] = useState<VoiceOptions | null>(null)
-  useEffect(() => { professorApi.voiceOptions().then(setOptions).catch(() => setOptions(null)) }, [])
-  if (!options) return <Skeleton className="h-56 rounded-lg" />
-
+/** The Swarasthana Exercise settings for a voice assessment, and which of them students may change. */
+export function VoiceSettingsFields({ value, onChange, options }: { value: VoiceSettingsInput; onChange: (v: VoiceSettingsInput) => void; options: VoiceOptions }) {
   const raga = options.ragas.find((r) => r.value === value.raga) ?? options.ragas[0]
   const set = (patch: Partial<VoiceSettingsInput>) => onChange({ ...value, ...patch })
   const bpmOk = value.bpm >= 30 && value.bpm <= 240
@@ -66,10 +62,16 @@ export function VoiceSettingsFields({ value, onChange }: { value: VoiceSettingsI
     onToggle: () => set({ student_can_change: allowed.includes(k) ? allowed.filter((x) => x !== k) : [...allowed, k] }),
   })
 
+  const routineSeconds = options.programs.find((p) => p.value === value.program)?.seconds
+  const routineOpen = allowed.includes('program')
+
   return (
+    <>
+    <RecordingFields seconds={value.duration_s} video={value.video} lengths={VOICE_LENGTHS} onChange={set}
+      lengthNote={routineSeconds ? `${durationText(routineSeconds)}, set by the routine` : undefined} />
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-3">
       <div>
-        <p className="text-sm font-semibold">Voice Practice settings</p>
+        <p className="text-sm font-semibold">Swarasthana Exercise settings</p>
         <p className="text-xs text-muted-foreground">
           Choose each setting, then use its switch to decide if students may change it. <b className="text-destructive-text">Red</b> is
           locked to your choice. <b className="text-success-text">Green</b> starts with your choice, and students can change it. Volumes are always theirs.
@@ -98,7 +100,7 @@ export function VoiceSettingsFields({ value, onChange }: { value: VoiceSettingsI
           <Input type="number" min={30} max={240} value={value.bpm} disabled={routine}
             onChange={(e) => set({ bpm: Number(e.target.value) })} className={cn('h-9 bg-card', !bpmOk && 'border-destructive')} aria-label="Tempo in BPM" />
         </Setting>
-        <Setting label="Challenge routine" {...lock('program')}>
+        <Setting label="Challenge routine" {...lock('program')} hint={routineOpen ? 'Each routine has its own length, so recordings may differ.' : undefined}>
           <Choice label="Challenge routine" value={value.program} options={options.programs} onChange={(v) => set({ program: v })} />
         </Setting>
         <Setting label="Scoring strictness" {...lock('strictness')} hint={allowed.includes('strictness')
@@ -115,6 +117,7 @@ export function VoiceSettingsFields({ value, onChange }: { value: VoiceSettingsI
       </div>
       <p className="text-[11px] text-muted-foreground">Voice feedback stays on — the microphone only scores with it.</p>
     </div>
+    </>
   )
 }
 

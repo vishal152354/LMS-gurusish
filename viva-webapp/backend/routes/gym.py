@@ -2,8 +2,8 @@
 
 1. Pariksha gives each student one gym link token (/student/gym/link) and puts it on the
    Music Gym buttons.
-2. The music platform keeps the token in that browser and, after every Voice Practice or
-   Lesson Studio session, posts the session here (/student/gym/activity).
+2. The music platform keeps the token in that browser and, after every Swarasthana Exercise or
+   Varisai Studio session, posts the session here (/student/gym/activity).
 3. The student's "Gym activity" tab lists it (GET /student/gym/activity).
 
 Practice is not marked: nothing here touches results, marks or certificates.

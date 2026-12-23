@@ -44,7 +44,7 @@ export const studentApi = {
   songResult: (event_id: string, roll_number: string) =>
     http.get<SongResult>(`/student/song/result/${encodeURIComponent(event_id)}`, { params: { roll_number } }).then((r) => r.data),
   /** Send a song recording; it is scored right away. One recording per test. */
-  songSubmit: (r: { event_id: string; roll_number: string; durationS: number; faceChecks: number; faceOkChecks: number; audio: Blob; face: Blob }) => {
+  songSubmit: (r: { event_id: string; roll_number: string; durationS: number; faceChecks: number; faceOkChecks: number; audio: Blob; face: Blob | null; video: Blob | null }) => {
     const fd = new FormData()
     fd.append('event_id', r.event_id)
     fd.append('roll_number', r.roll_number)
@@ -52,7 +52,8 @@ export const studentApi = {
     fd.append('face_checks', String(r.faceChecks))
     fd.append('face_ok_checks', String(r.faceOkChecks))
     fd.append('audio', r.audio, 'audio.wav')
-    fd.append('face', r.face, 'face.jpg')
+    if (r.face) fd.append('face', r.face, 'face.jpg')
+    if (r.video) fd.append('video', r.video, r.video.type.includes('mp4') ? 'video.mp4' : 'video.webm')
     return http.post<{ score: number; max_marks: number; grade: string; song: SongDetails }>('/student/song/submit', fd, { timeout: 300_000 }).then((x) => x.data)
   },
   myTests: (roll_number: string) =>

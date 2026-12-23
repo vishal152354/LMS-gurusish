@@ -1,0 +1,340 @@
+{
+ "ragas": [
+  {
+   "value": "mayamalavagowla",
+   "label": "Mayamalavagowla"
+  },
+  {
+   "value": "sankarabharanam",
+   "label": "Dheerasankarabharanam"
+  },
+  {
+   "value": "kalyani",
+   "label": "Mechakalyani"
+  },
+  {
+   "value": "kharaharapriya",
+   "label": "Kharaharapriya"
+  },
+  {
+   "value": "todi",
+   "label": "Hanumatodi"
+  },
+  {
+   "value": "harikambhoji",
+   "label": "Harikambhoji"
+  },
+  {
+   "value": "natabhairavi",
+   "label": "Natabhairavi"
+  },
+  {
+   "value": "mohanam",
+   "label": "Mohanam"
+  },
+  {
+   "value": "hamsadhvani",
+   "label": "Hamsadhvani"
+  },
+  {
+   "value": "hindolam",
+   "label": "Hindolam"
+  },
+  {
+   "value": "keeravani",
+   "label": "Keeravani"
+  },
+  {
+   "value": "shanmukhapriya",
+   "label": "Shanmukhapriya"
+  },
+  {
+   "value": "simhendramadhyamam",
+   "label": "Simhendramadhyamam"
+  },
+  {
+   "value": "chakravakam",
+   "label": "Chakravakam"
+  },
+  {
+   "value": "kambhoji",
+   "label": "Kambhoji"
+  },
+  {
+   "value": "bhairavi",
+   "label": "Bhairavi"
+  }
+ ],
+ "categories": [
+  {
+   "name": "Sarali Varisai",
+   "lessons": [
+    {
+     "value": "sarali_1",
+     "label": "SARALI VARISAI - 1",
+     "raga": null,
+     "beats": 16
+    },
+    {
+     "value": "sarali_2",
+     "label": "SARALI VARISAI - 2",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_3",
+     "label": "SARALI VARISAI - 3",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_4",
+     "label": "SARALI VARISAI - 4",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_5",
+     "label": "SARALI VARISAI - 5",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_6",
+     "label": "SARALI VARISAI - 6",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_7",
+     "label": "SARALI VARISAI - 7",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_8",
+     "label": "SARALI VARISAI - 8",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_9",
+     "label": "SARALI VARISAI - 9",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_10",
+     "label": "SARALI VARISAI - 10",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_11",
+     "label": "SARALI VARISAI - 11",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_12",
+     "label": "SARALI VARISAI - 12",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_13",
+     "label": "SARALI VARISAI - 13",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "sarali_14",
+     "label": "SARALI VARISAI - 14",
+     "raga": null,
+     "beats": 32
+    }
+   ]
+  },
+  {
+   "name": "Geethams (With Sahitya / Lyrics)",
+   "lessons": [
+    {
+     "value": "geetham_lambodara",
+     "label": "LAMBODARA (SRI GANANATHA)",
+     "raga": "mayamalavagowla",
+     "beats": 60
+    },
+    {
+     "value": "geetham_kunda_gowra",
+     "label": "KUNDA GOWRA",
+     "raga": "mayamalavagowla",
+     "beats": 48
+    },
+    {
+     "value": "geetham_varaveena",
+     "label": "VARA VEENA MRUDUPANI",
+     "raga": "mohanam",
+     "beats": 126
+    }
+   ]
+  },
+  {
+   "name": "Jantai Varisai",
+   "lessons": [
+    {
+     "value": "jantai_1",
+     "label": "JANTAI VARISAI - 1",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "jantai_2",
+     "label": "JANTAI VARISAI - 2",
+     "raga": null,
+     "beats": 80
+    },
+    {
+     "value": "jantai_3",
+     "label": "JANTAI VARISAI - 3",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "jantai_4",
+     "label": "JANTAI VARISAI - 4",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "jantai_5",
+     "label": "JANTAI VARISAI - 5",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "jantai_6",
+     "label": "JANTAI VARISAI - 6",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "jantai_7",
+     "label": "JANTAI VARISAI - 7",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "jantai_8",
+     "label": "JANTAI VARISAI - 8",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "jantai_9",
+     "label": "JANTAI VARISAI - 9",
+     "raga": null,
+     "beats": 160
+    }
+   ]
+  },
+  {
+   "name": "Dhaatu Varisai",
+   "lessons": [
+    {
+     "value": "dhaatu_1",
+     "label": "DHAATU VARISAI - 1",
+     "raga": null,
+     "beats": 160
+    },
+    {
+     "value": "dhaatu_2",
+     "label": "DHAATU VARISAI - 2",
+     "raga": null,
+     "beats": 160
+    }
+   ]
+  },
+  {
+   "name": "Melsthai Varisai",
+   "lessons": [
+    {
+     "value": "melsthai_1",
+     "label": "MELSTHAI VARISAI - 1",
+     "raga": null,
+     "beats": 32
+    },
+    {
+     "value": "melsthai_2",
+     "label": "MELSTHAI VARISAI - 2",
+     "raga": null,
+     "beats": 48
+    },
+    {
+     "value": "melsthai_3",
+     "label": "MELSTHAI VARISAI - 3",
+     "raga": null,
+     "beats": 64
+    },
+    {
+     "value": "melsthai_4",
+     "label": "MELSTHAI VARISAI - 4",
+     "raga": null,
+     "beats": 80
+    },
+    {
+     "value": "melsthai_5",
+     "label": "MELSTHAI VARISAI - 5",
+     "raga": null,
+     "beats": 96
+    }
+   ]
+  },
+  {
+   "name": "Sapta Tala Alankaram",
+   "lessons": [
+    {
+     "value": "alankaram_dhruva",
+     "label": "DHRUVA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 140
+    },
+    {
+     "value": "alankaram_matya",
+     "label": "MATYA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 100
+    },
+    {
+     "value": "alankaram_rupaka",
+     "label": "RUPAKA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 60
+    },
+    {
+     "value": "alankaram_jhampa",
+     "label": "JHAMPA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 100
+    },
+    {
+     "value": "alankaram_triputa",
+     "label": "TRIPUTA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 70
+    },
+    {
+     "value": "alankaram_ata",
+     "label": "ATA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 140
+    },
+    {
+     "value": "alankaram_eka",
+     "label": "EKA TAALAM ALANKARAM",
+     "raga": null,
+     "beats": 40
+    }
+   ]
+  }
+ ]
+}

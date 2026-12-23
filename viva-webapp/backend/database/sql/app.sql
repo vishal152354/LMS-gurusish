@@ -273,6 +273,8 @@ CREATE TABLE IF NOT EXISTS voice_links (
     used_at      timestamptz,
     session_id   text
 );
+-- times the student started recording
+ALTER TABLE voice_links ADD COLUMN IF NOT EXISTS takes integer NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS voice_links_student_idx ON voice_links (event_id, roll_number);
 -- Music Gym: free practice on the music platform, reported back to Pariksha (routes/gym.py)
 CREATE TABLE IF NOT EXISTS gym_links (
@@ -298,7 +300,7 @@ CREATE TABLE IF NOT EXISTS gym_activity (
     UNIQUE (roll_number, music_session_id)
 );
 CREATE INDEX IF NOT EXISTS gym_activity_roll_idx ON gym_activity (roll_number, at DESC);
--- the Voice Practice settings a teacher fixed for a voice assessment (JSON; see VOICE_* in professor.py)
+-- the settings a teacher fixed for a voice assessment (JSON; see VOICE_* in professor.py)
 ALTER TABLE viva_events ADD COLUMN IF NOT EXISTS voice_config jsonb;
 
 -- which LMS record each account, school and group belongs to (services/lms_login.py)

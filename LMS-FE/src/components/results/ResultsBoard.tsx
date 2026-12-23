@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { AnswerDonut } from '@/components/AnswerDonut'
 import { QuestionReview } from '@/components/QuestionReview'
 import type { SongTeacherTools } from '@/components/SongResultDetails'
+import type { VoiceTeacherTools } from '@/components/VoiceResultDetails'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -21,13 +22,14 @@ const FILTERS: ('All' | ResultStatus)[] = ['All', 'Completed', 'In Progress', 'N
 
 /** One test's results: stats, class chart, status filters and the per-student table.
  *  Shared by the teacher Results page and the admin console. */
-export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, actions, rowAction, songTools }: {
+export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, actions, rowAction, songTools, voiceTools }: {
   eventId: string
   fetchResults: (eventId: string) => Promise<EventResults>
   exportHref: string
   onLoaded?: (rows: ResultRow[]) => void
   actions?: ReactNode                              // extra buttons beside Refresh / Export
   rowAction?: (row: ResultRow) => ReactNode        // e.g. a per-student certificate link
+  voiceTools?: (row: ResultRow) => VoiceTeacherTools   // teacher: play voice assessment recordings
   songTools?: (row: ResultRow, reload: () => Promise<void>) => SongTeacherTools   // teacher: listen to and re-mark song recordings
 }) {
   const [rows, setRows] = useState<ResultRow[] | null>(null)
@@ -142,7 +144,7 @@ export function ResultsBoard({ eventId, fetchResults, exportHref, onLoaded, acti
                             )}
                             <div className={cn('pr-1', !r.breakdown.questions?.[0]?.song && 'max-h-80 overflow-y-auto')}>
                               {r.breakdown.questions ? (
-                                <QuestionReview songTools={songTools?.(r, () => load(true))} items={r.breakdown.questions.map((q) => ({
+                                <QuestionReview voiceTools={voiceTools?.(r)} songTools={songTools?.(r, () => load(true))} items={r.breakdown.questions.map((q) => ({
                                   ...q, marks: q.marks_awarded ?? null, maxMarks: q.max_marks ?? null,
                                 }))} />
                               ) : (

@@ -438,6 +438,7 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS voice_links (
         token TEXT PRIMARY KEY, event_id TEXT NOT NULL, roll_number TEXT NOT NULL,
         created_at DATETIME, used_at DATETIME, session_id TEXT)""")
+    _add_col(conn, "voice_links",   "takes",              "INTEGER DEFAULT 0")   # times the student started recording
     # Music Gym: free practice on the music platform, reported back (routes/gym.py)
     conn.execute("""CREATE TABLE IF NOT EXISTS gym_links (
         token TEXT PRIMARY KEY, roll_number TEXT NOT NULL, created_at DATETIME)""")

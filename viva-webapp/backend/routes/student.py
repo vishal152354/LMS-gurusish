@@ -441,7 +441,8 @@ async def my_tests(roll_number: str):
 # VOICE ASSESSMENT  (sung on the Gurusish Music Platform, scored there, stored here)
 # ──────────────────────────────────────────────────────────────
 # 1. The student presses "Start voice assessment": /voice/start makes a one-time link token.
-# 2. Pariksha opens the music platform with that token; the student sings a Voice Practice exercise.
+# 2. Pariksha opens the music platform with that token; the student sings a
+#    Swarasthana Exercise or a Varisai Studio lesson, whichever the teacher chose.
 # 3. The music platform posts the session's voice-match score to /voice/submit with the token.
 # The score is stored as a completed attempt (viva_sessions + marks), so results, exports,
 # reports and certificates include it like any other test.
@@ -485,10 +486,11 @@ async def voice_start(req: VoiceStart):
             raise HTTPException(403, "You're not on the roster for this voice assessment.")
         if _voice_done(conn, e["id"], roll):
             raise HTTPException(409, "You've already completed this voice assessment.")
+        takes = conn.execute("SELECT COALESCE(MAX(takes),0) AS n FROM voice_links WHERE event_id=? AND roll_number=?", (e["id"], roll)).fetchone()["n"]
         conn.execute("DELETE FROM voice_links WHERE event_id=? AND roll_number=? AND used_at IS NULL", (e["id"], roll))
         token = secrets.token_urlsafe(24)
-        conn.execute("INSERT INTO voice_links (token, event_id, roll_number, created_at) VALUES (?,?,?,?)",
-                     (token, e["id"], roll, _utcnow().isoformat() + "+00:00"))
+        conn.execute("INSERT INTO voice_links (token, event_id, roll_number, created_at, takes) VALUES (?,?,?,?,?)",
+                     (token, e["id"], roll, _utcnow().isoformat() + "+00:00", takes))
         conn.commit()
         return {"token": token, "expires_in_hours": VOICE_LINK_HOURS}
     finally:
@@ -526,6 +528,25 @@ async def voice_link_info(token: str):
         conn.close()
 
 
+class VoiceBegin(BaseModel):
+    token: str
+
+
+@router.post("/voice/begin")
+async def voice_begin(req: VoiceBegin):
+    """The student started recording. The teacher sees the count, so starting over doesn't go unnoticed."""
+    conn = get_conn()
+    try:
+        link, expired, _ = _voice_link(conn, req.token)
+        if link["used_at"] or expired:
+            raise HTTPException(410, "This link can't be used any more. Go back to Pariksha.")
+        conn.execute("UPDATE voice_links SET takes=COALESCE(takes,0)+1 WHERE token=?", (link["token"],))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
 class VoiceSubmit(BaseModel):
     token: str
     score: float                       # average voice-match score, 0–100
@@ -543,37 +564,104 @@ class VoiceSubmit(BaseModel):
     pitch: Optional[float] = None      # Hz of Sa
     strictness: Optional[str] = None
     drone: Optional[bool] = None
+    # Varisai Studio only
+    key: Optional[str] = None
+    lesson: Optional[str] = None
+    speed: Optional[str] = None
+    guru_mode: Optional[str] = None
+    rep_unit: Optional[str] = None
+    times: Optional[int] = None
+
+
+def _voice_check(conn, req: VoiceSubmit):
+    """(link, test, settings sung with) when this score may be stored; otherwise the reason it can't."""
+    link, expired, _ = _voice_link(conn, req.token)
+    if link["used_at"]:
+        raise HTTPException(409, "This link has already been used to submit a recording.")
+    if expired:
+        raise HTTPException(410, "This link has expired. Start the voice assessment again from Pariksha.")
+    e = _voice_event(conn, link["event_id"])
+    if _voice_done(conn, e["id"], link["roll_number"]):
+        raise HTTPException(409, "You've already completed this voice assessment.")
+    cfg = _voice_settings(e)
+    if cfg:
+        from .professor import VOICE_PITCHES, voice_sung_config, voice_sung_seconds
+        varisai = cfg.get("app") == "varisai"
+        if varisai != bool(req.lesson):
+            raise HTTPException(400, "That recording is from a different exercise. Start again from Pariksha.")
+        key = req.key if varisai else None
+        if not varisai and req.pitch is not None:
+            key = next((k for k, hz in VOICE_PITCHES.items() if abs(hz - req.pitch) < 0.5), "?")
+        cfg = voice_sung_config(cfg, {
+            "raga": req.raga_key or "", "program": req.program or "none", "bpm": int(req.bpm or 0),
+            "principal_index": req.principal_index, "key": key, "strictness": req.strictness, "drone": req.drone,
+            "lesson": req.lesson, "speed": req.speed, "guru_mode": req.guru_mode, "rep_unit": req.rep_unit, "times": req.times})
+        if cfg.get("duration_s"):
+            need = cfg["length_s"] if varisai or cfg["program"] != "none" else voice_sung_seconds(cfg["duration_s"], cfg["bpm"])
+            if not req.completed_routine or (req.duration_sec or 0) < need * 0.9:
+                raise HTTPException(400, "That recording stopped before the time your teacher set. Record it again to the end.")
+    return link, e, cfg
 
 
 @router.post("/voice/submit")
 async def voice_submit(req: VoiceSubmit):
+    """A score without its recording: only for tests made before recordings were part of the submission."""
+    return await _store_voice(req)
+
+
+@router.post("/voice/submit-recording")
+async def voice_submit_recording(data: str = Form(...), audio: UploadFile = File(...),
+                                 video: Optional[UploadFile] = File(None)):
+    """The student's one submission: the score (`data`, a VoiceSubmit as JSON), their voice, and the
+    video when the teacher requires the camera."""
+    try:
+        req = VoiceSubmit.model_validate_json(data)
+    except ValueError:
+        raise HTTPException(400, "The submission is incomplete. Record again and submit.")
+    return await _store_voice(req, audio, video)
+
+
+async def _store_voice(req: VoiceSubmit, audio: Optional[UploadFile] = None, video: Optional[UploadFile] = None):
     """Store a voice-match score as the student's completed attempt. Each link works once."""
-    from . import viva as viva_routes
+    from starlette.concurrency import run_in_threadpool
+    from . import recorder, viva as viva_routes
     from ..services import results_sync
     if req.notes < 1:
-        raise HTTPException(400, "No sung notes were scored — sing an exercise with the microphone on, then send the score.")
+        raise HTTPException(400, "No sung notes were heard. Check your microphone and record again.")
     score = round(max(0.0, min(float(VOICE_MAX), float(req.score))), 1)
     conn = get_conn()
     try:
-        link, expired, _ = _voice_link(conn, req.token)
-        if link["used_at"]:
-            raise HTTPException(409, "This link has already been used to send a score.")
-        if expired:
-            raise HTTPException(410, "This link has expired. Start the voice assessment again from Pariksha.")
-        e = _voice_event(conn, link["event_id"])
-        roll = link["roll_number"]
-        if _voice_done(conn, e["id"], roll):
-            raise HTTPException(409, "You've already completed this voice assessment.")
-        cfg = _voice_settings(e)
-        if cfg:
-            from .professor import VOICE_PITCHES, voice_sung_config
-            key = None
-            if req.pitch is not None:
-                key = next((k for k, hz in VOICE_PITCHES.items() if abs(hz - req.pitch) < 0.5), "?")
-            cfg = voice_sung_config(cfg, {
-                "raga": req.raga_key or "", "program": req.program or "none", "bpm": int(req.bpm or 0),
-                "principal_index": req.principal_index, "key": key, "strictness": req.strictness, "drone": req.drone})
+        _, _, cfg = _voice_check(conn, req)
+    finally:
+        conn.close()                       # reading a large upload: don't hold a connection
+    on_camera = bool(cfg and cfg.get("video"))
+    if cfg and cfg.get("duration_s") and not audio:
+        raise HTTPException(400, "This page is out of date. Reload it, then record again.")
+    if on_camera and not video:
+        raise HTTPException(400, "The video is missing. This test must be recorded on camera.")
+    recording = {}
+    if audio:
+        voice, kind = await recorder.read_media(audio, 25 * 1024 * 1024, "recording", ("mp3", "webm", "mp4", "ogg"))
+        film, film_kind = (await recorder.read_media(video, recorder.MAX_VIDEO_BYTES, "video", ("webm", "mp4"))
+                           if on_camera else (None, None))
+        recording_id, folder = recorder.new_folder()
+        await run_in_threadpool((folder / f"vocal.{kind}").write_bytes, voice)
+        if film:
+            await run_in_threadpool((folder / f"video.{film_kind}").write_bytes, film)
+        recording = {"recording_id": recording_id, "audio": True, "video": bool(film)}
+    try:
+        return _save_voice(req, score, recording, viva_routes, results_sync)
+    except BaseException:
+        if recording:
+            recorder.remove(recording["recording_id"])      # no attempt, so no recording either
+        raise
 
+
+def _save_voice(req: VoiceSubmit, score: float, recording: dict, viva_routes, results_sync):
+    conn = get_conn()
+    try:
+        link, e, cfg = _voice_check(conn, req)              # sent twice at once: keep the first
+        roll = link["roll_number"]
         stats = (req.swara_stats or [])[:24]
         detail = ", ".join(x for x in [req.raga, f"middle note {req.middle_note}" if req.middle_note else None,
                                        f"{int(req.bpm)} BPM" if req.bpm else None] if x)
@@ -581,7 +669,8 @@ async def voice_submit(req: VoiceSubmit):
         entry = {
             "question_number": 1, "node": "Voice assessment", "level": "medium", "is_followup": False,
             "type": "voice",
-            "question": f"Voice Practice exercise{f' ({detail})' if detail else ''}",
+            "question": (f"Varisai Studio: {cfg['lesson_name']}" if cfg and cfg.get("app") == "varisai"
+                         else "Swarasthana Exercise") + (f" ({detail})" if detail else ""),
             "student_answer": f"{score:g}% voice match over {req.notes} note{'s' if req.notes != 1 else ''}",
             "correct_answer": "", "correct_option": "",
             "is_correct": pct >= 0.5, "marks_awarded": score, "max_marks": VOICE_MAX,
@@ -589,7 +678,7 @@ async def voice_submit(req: VoiceSubmit):
             "voice": {"score": score, "notes": req.notes, "raga": req.raga, "middle_note": req.middle_note,
                       "settings": cfg,
                       "bpm": req.bpm, "duration_sec": req.duration_sec, "completed_routine": req.completed_routine,
-                      "music_session_id": req.session_id, "swara_stats": stats},
+                      "music_session_id": req.session_id, "swara_stats": stats, "takes": link["takes"] or None, **recording},
         }
         now = _utcnow()
         start = now - timedelta(seconds=max(0, float(req.duration_sec or 0)))
@@ -632,7 +721,8 @@ async def voice_result(event_id: str, roll_number: str):
         return {"event_id": e["id"], "title": e["title"], "teacher_name": e["teacher_name"] or "",
                 "score": float(r["total"]), "max_marks": VOICE_MAX, "grade": r["grade"],
                 "completed_at": r["end_time"] if isinstance(r["end_time"], str) or r["end_time"] is None else r["end_time"].isoformat(),
-                "settings": voice.get("settings") or _voice_settings(e), "voice": voice,
+                "settings": voice.get("settings") or _voice_settings(e),
+                "voice": {k: v for k, v in voice.items() if k != "recording_id"},
                 "certificate": _has_certificate(conn, e["id"], r["total"])}
     finally:
         conn.close()

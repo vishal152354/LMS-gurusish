@@ -2,7 +2,7 @@ import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { MatchPair, QuestionType, SongDetails, VoiceDetails } from '@/types/api'
 import { SongResultDetails, type SongTeacherTools } from './SongResultDetails'
-import { VoiceResultDetails } from './VoiceResultDetails'
+import { VoiceResultDetails, type VoiceTeacherTools } from './VoiceResultDetails'
 import { ANSWER_COLORS } from './AnswerDonut'
 
 export interface ReviewItem {
@@ -25,7 +25,9 @@ const TYPE_LABEL: Record<QuestionType | 'voice', string> = { mcq: 'Multiple choi
 // 0.25 → "0.25", 0.5 → "0.5", 2 → "2"
 const fmt = (n: number) => String(Math.round(n * 100) / 100)
 
-export function QuestionReview({ items, className, songTools }: { items: ReviewItem[]; className?: string; songTools?: SongTeacherTools }) {
+export function QuestionReview({ items, className, songTools, voiceTools }: {
+  items: ReviewItem[]; className?: string; songTools?: SongTeacherTools; voiceTools?: VoiceTeacherTools
+}) {
   return (
     <ol className={cn('flex flex-col gap-2', className)}>
       {items.map((q) => {
@@ -50,7 +52,7 @@ export function QuestionReview({ items, className, songTools }: { items: ReviewI
               {q.song ? (
                 <div className="mt-2"><SongResultDetails key={`${q.song.score}-${q.song.comment}`} song={q.song} teacher={songTools} /></div>
               ) : q.voice ? (
-                <div className="mt-2"><VoiceResultDetails voice={q.voice} compact /></div>
+                <div className="mt-2"><VoiceResultDetails voice={q.voice} teacher={voiceTools} compact /></div>
               ) : q.type === 'match' && q.pairs ? (
                 <ul className="mt-2 flex flex-col gap-1 text-xs">
                   {q.pairs.map((p) => (

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { VoiceResultDetails } from '@/components/VoiceResultDetails'
+import { voiceAppName, VoiceResultDetails } from '@/components/VoiceResultDetails'
 import { fromUtc } from '@/lib/utils'
 import { apiError } from '@/services/http'
 import { studentApi } from '@/services/studentApi'
@@ -33,7 +33,7 @@ export default function VoiceResultPage() {
           <CardContent className="flex flex-col gap-5 p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <Badge variant="accent"><Mic className="size-3" />Voice assessment</Badge>
+                <Badge variant="accent"><Mic className="size-3" />Voice assessment · {voiceAppName(result.settings ?? result.voice.settings)}</Badge>
                 <h1 className="mt-2 font-display text-2xl font-semibold">{result.title}</h1>
                 <p className="text-sm text-muted-foreground">
                   {result.teacher_name && `${result.teacher_name} · `}
