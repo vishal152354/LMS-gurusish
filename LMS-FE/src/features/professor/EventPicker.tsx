@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import moment from 'moment'
 import { toast } from 'sonner'
+import { testTypeName } from '@/components/TestType'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { apiError } from '@/services/http'
@@ -40,7 +41,7 @@ export function EventPicker({ events, value, onChange }: { events: EventSummary[
         <SelectTrigger id="event-picker"><SelectValue placeholder={events === null ? 'Loading…' : 'No events yet'} /></SelectTrigger>
         <SelectContent>
           {events?.map((e) => (
-            <SelectItem key={e.event_id} value={e.event_id}>{e.title} · {moment(e.event_date).format('D MMM')}</SelectItem>
+            <SelectItem key={e.event_id} value={e.event_id}>{e.title} · {moment(e.event_date).format('D MMM')}<span className="text-muted-foreground"> · {testTypeName(e)}</span></SelectItem>
           ))}
         </SelectContent>
       </Select>

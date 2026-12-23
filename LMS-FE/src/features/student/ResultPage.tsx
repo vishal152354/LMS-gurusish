@@ -4,6 +4,7 @@ import moment from 'moment'
 import { ArrowLeft, Award, Lightbulb, Target } from 'lucide-react'
 import { AnswerDonut } from '@/components/AnswerDonut'
 import { QuestionReview, type ReviewItem } from '@/components/QuestionReview'
+import { TestTypeBadge } from '@/components/TestType'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -109,7 +110,7 @@ export default function ResultPage() {
           <Card data-tour="result-score">
             <CardContent className="flex flex-col gap-6 p-7 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Test complete</p>
+                <TestTypeBadge test={{}} />
                 <h1 className="mt-2 font-display text-3xl font-semibold">{view.title}</h1>
                 {view.when && <p className="mt-1 text-sm text-muted-foreground">{moment(view.when).format('D MMM YYYY, h:mm a')}</p>}
                 <div className="mt-5 flex items-end gap-4">

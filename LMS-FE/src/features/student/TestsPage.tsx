@@ -189,7 +189,7 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
             : test.ready ? <Badge variant="accent">Open</Badge>
             : <Badge variant="warning">Preparing</Badge>}
         </div>
-        <div className="flex gap-5 text-sm text-muted-foreground tabular">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground tabular">
           {test.mode === 'song' ? (
             <span className="flex flex-col gap-0.5">
               <span className="flex items-center gap-1 font-semibold text-accent"><Disc3 className="size-4" />Song recording · out of {test.max_marks}</span>
@@ -205,6 +205,7 @@ function TestCard({ test, onStart }: { test: StudentTest; onStart?: () => void }
               {!!test.voice?.student_can_change?.length && <span className="text-xs text-success-text">You can change some settings (shown in green).</span>}
             </span>
           ) : <>
+            <span className="flex items-center gap-1 font-semibold text-accent"><BookOpen className="size-4" />Theory</span>
             <span>{test.num_questions} questions</span>
             <span>{test.max_marks} marks</span>
           </>}

@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/PageHeader'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { TestTypeBadge } from '@/components/TestType'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -117,11 +118,8 @@ export default function EventsPage() {
                     <Button size="icon" variant="ghost" className="hover:text-destructive-text" onClick={() => setToDelete(ev)} aria-label={`Delete ${ev.title}`}><Trash2 /></Button>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={ev.mode === 'unguided' || !ev.mode ? 'default' : 'accent'}>
-                      {ev.mode === 'voice' ? <><Mic className="size-3" />Voice assessment</>
-                        : ev.mode === 'song' ? <><Disc3 className="size-3" />Song recording</>
-                        : ev.mode === 'guided' ? <><GraduationCap className="size-3" />Guided</> : <><ClipboardCheck className="size-3" />Unguided</>}
-                    </Badge>
+                    <TestTypeBadge test={ev} />
+                    {ev.mode !== 'voice' && ev.mode !== 'song' && <Badge>{ev.mode === 'guided' ? <><GraduationCap className="size-3" />Guided</> : <><ClipboardCheck className="size-3" />Unguided</>}</Badge>}
                     <Badge><CalendarDays className="size-3" />{moment(ev.event_date).format('D MMM YYYY')}</Badge>
                     <Badge variant={ev.roster_count ? 'accent' : 'warning'}><Users className="size-3" />{ev.roster_count} in roster</Badge>
                     <Badge variant={ev.completed ? 'success' : 'default'}><Check className="size-3" />{ev.completed} completed</Badge>
@@ -288,7 +286,7 @@ function CreateEventCard({ content, onCreated }: { content: ContentItem[]; onCre
                 <p className="font-semibold">How a voice assessment works</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   Rostered students press <b>Start voice assessment</b> in Pariksha and go straight to the exercise you choose, set up with the settings below. You decide which settings they can change. They record once and press Submit. The score (out of 100) and the recording
-                  appear in your Results under the <b>Voice assessment</b> category.
+                  appear in your Results, marked <b>Voice assessment</b>.
                 </p>
               </div>
             )}

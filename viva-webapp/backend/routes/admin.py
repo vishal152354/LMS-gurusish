@@ -772,7 +772,7 @@ def _event(a: dict, event_id: str):
 
 @router.get("/tests")
 async def list_tests(token: str, school_id: Optional[str] = None):
-    from .professor import _event_marks, _types_of, mode_of
+    from .professor import _event_marks, _types_of, mode_of, voice_config_of
     a = _auth(token)
     scope = _scope(a, school_id)
     conn = get_conn()
@@ -798,7 +798,7 @@ async def list_tests(token: str, school_id: Optional[str] = None):
             "content_name": content_library.content_names(conn, e),
             "num_questions": e["num_questions"] or 0, "question_types": _types_of(e),
             "type_marks": type_marks, "total_marks": total_marks,
-            "mode": mode_of(e),
+            "mode": mode_of(e), "voice": voice_config_of(e),
             "roster_count": conn.execute("SELECT COUNT(*) FROM event_students WHERE event_id=?", (e["id"],)).fetchone()[0],
             "completed": len(scores),
             "average_pct": avg,

@@ -560,6 +560,7 @@ export interface ManagedStudent {
   school_id?: string | null; school_name?: string
 }
 export interface AdminTest {
+  voice?: VoiceSettings | null
   school_id?: string | null
   school_name?: string
   mode?: TestMode

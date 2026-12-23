@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Award } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { ResultsBoard } from '@/components/results/ResultsBoard'
+import { TestTypeBadge } from '@/components/TestType'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTour } from '@/features/guide/guideContext'
@@ -13,7 +14,7 @@ import { EventPicker, useSelectedEvent } from './EventPicker'
 
 export default function ResultsPage() {
   const token = useAppSelector((s) => s.auth.professor!.token)
-  const { events, eventId, select } = useSelectedEvent()
+  const { events, eventId, event, select } = useSelectedEvent()
   const [hasRows, setHasRows] = useState(false)
   const [certs, setCerts] = useState<CertificateSettings | null>(null)
   useTour('prof-results', hasRows)
@@ -30,6 +31,7 @@ export default function ResultsPage() {
     <div className="animate-fade-up">
       <PageHeader title="Results" description="Click a student’s name to see how they answered." />
       <EventPicker events={events} value={eventId} onChange={select} />
+      {event && <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">Test type <TestTypeBadge test={event} /></p>}
       {eventId && (
         <ResultsBoard eventId={eventId} fetchResults={professorApi.results} exportHref={professorApi.exportUrl(eventId, token)}
           voiceTools={(r) => ({

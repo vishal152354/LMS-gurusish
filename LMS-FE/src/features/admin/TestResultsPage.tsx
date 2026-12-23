@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import moment from 'moment'
 import { ArrowLeft, CalendarDays, FileText, Presentation } from 'lucide-react'
 import { ResultsBoard } from '@/components/results/ResultsBoard'
+import { TestTypeBadge } from '@/components/TestType'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adminApi } from '@/services/adminApi'
@@ -34,7 +35,8 @@ export default function TestResultsPage() {
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">{test.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge><Presentation className="size-3" />{test.teacher_name}</Badge>
-            <Badge><FileText className="size-3" />{test.mode === 'song' ? 'Song recording' : test.mode === 'voice' ? 'Voice assessment' : test.content_name}</Badge>
+            <TestTypeBadge test={test} />
+            {test.mode !== 'song' && test.mode !== 'voice' && <Badge><FileText className="size-3" />{test.content_name}</Badge>}
             <Badge><CalendarDays className="size-3" />{moment(test.event_date).format('D MMM YYYY')}</Badge>
             <Badge variant="accent">
               {test.mode === 'song' || test.mode === 'voice' ? `Out of ${test.total_marks}` : `${test.num_questions} questions · ${test.total_marks} marks`}

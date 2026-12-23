@@ -8,7 +8,7 @@ import { RecordingFields, VOICE_LENGTHS } from './RecordingFields'
 import type { VoiceOptions, VoiceSettingKey, VoiceSettingsInput } from '@/types/api'
 
 export const DEFAULT_VOICE: VoiceSettingsInput = {
-  raga: 'mmg', principal_index: 7, key: 'G#', bpm: 60, program: 'none', strictness: 'standard', drone: true, student_can_change: [],
+  raga: 'mmg', principal_index: 7, key: 'C', bpm: 60, program: 'none', strictness: 'standard', drone: true, student_can_change: [],
   duration_s: 60, video: false,
 }
 

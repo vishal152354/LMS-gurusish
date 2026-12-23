@@ -213,7 +213,7 @@ def clean_voice_config(v: Optional[dict]) -> dict:
     principal = int(v.get("principal_index", n))             # default: middle-octave Sa
     if principal not in middle:
         raise HTTPException(400, "Choose a middle note that belongs to the raga.")
-    key = v.get("key") or "G#"
+    key = v.get("key") or "C"
     if key not in VOICE_PITCHES:
         raise HTTPException(400, "Choose a key (pitch of Sa) from C to B.")
     program = v.get("program") or "none"
@@ -377,6 +377,18 @@ def voice_config_of(e) -> Optional[dict]:
     except Exception:
         pass
     return clean_voice_config({})
+
+
+def test_type_name(e) -> str:
+    """What kind of test it is, in the words the pages use (testTypeName in LMS-FE)."""
+    mode = mode_of(e)
+    if mode == "song":
+        return "Song recording"
+    if mode != "voice":
+        return "Theory"
+    v = voice_config_of(e)
+    return "Voice assessment · " + ((v.get("lesson_name") or "Varisai Studio").replace(" - ", " ").title()
+                                    if v.get("app") == "varisai" else VOICE_APPS["swarasthana"])
 
 
 @router.get("/voice-options")
@@ -1400,7 +1412,7 @@ def export_event(event):
 
         ws.merge_cells("A1:L1")
         c = ws["A1"]
-        c.value     = f"Viva Results — {title_str}  ({date_str}  {event['start_time']}–{event['end_time']})"
+        c.value     = f"Viva Results — {title_str} — {test_type_name(event)}  ({date_str}  {event['start_time']}–{event['end_time']})"
         c.font      = Font(bold=True, size=13, color="FFFFFF")
         c.fill      = PatternFill("solid", fgColor="1E3A8A")
         c.alignment = Alignment(horizontal="center", vertical="center")

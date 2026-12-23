@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer,
 import { BarChart3, ChevronRight, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
+import { TestTypeBadge, testTypeName } from '@/components/TestType'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -25,7 +26,7 @@ export default function ResultsListPage() {
   const [tests, setTests] = useState<AdminTest[] | null>(null)
   const [query, setQuery] = useState('')
   const [teacher, setTeacher] = useState(ALL)
-  const [category, setCategory] = useState<'all' | 'written' | 'voice' | 'song'>('all')
+  const [category, setCategory] = useState<'all' | 'theory' | 'swarasthana' | 'varisai' | 'song'>('all')
   const { schoolId, allSchools, every } = useAdminScope()
 
   useEffect(() => {
@@ -39,8 +40,8 @@ export default function ResultsListPage() {
     const q = query.trim().toLowerCase()
     return (tests ?? []).filter((t) =>
       (teacher === ALL || t.teacher_name === teacher) &&
-      (category === 'all' || category === (t.mode === 'voice' || t.mode === 'song' ? t.mode : 'written')) &&
-      (!q || t.title.toLowerCase().includes(q) || t.content_name.toLowerCase().includes(q)
+      (category === 'all' || category === (t.mode === 'song' ? 'song' : t.mode === 'voice' ? t.voice?.app ?? 'swarasthana' : 'theory')) &&
+      (!q || t.title.toLowerCase().includes(q) || t.content_name.toLowerCase().includes(q) || testTypeName(t).toLowerCase().includes(q)
         || (t.school_name ?? '').toLowerCase().includes(q)))
   }, [tests, query, teacher, category])
 
@@ -61,12 +62,13 @@ export default function ResultsListPage() {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={allSchools ? 'Search tests, content or school' : 'Search tests or content'} className="pl-9" aria-label="Search tests" />
         </div>
         <Select value={category} onValueChange={(v) => setCategory(v as typeof category)}>
-          <SelectTrigger className="w-48" aria-label="Filter by category"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-64" aria-label="Filter by test type"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            <SelectItem value="written">Written tests</SelectItem>
-            <SelectItem value="voice">Voice assessments</SelectItem>
-            <SelectItem value="song">Song recordings</SelectItem>
+            <SelectItem value="all">All test types</SelectItem>
+            <SelectItem value="theory">Theory</SelectItem>
+            <SelectItem value="swarasthana">Voice assessment · Swarasthana</SelectItem>
+            <SelectItem value="varisai">Voice assessment · Varisai</SelectItem>
+            <SelectItem value="song">Song recording</SelectItem>
           </SelectContent>
         </Select>
         <Select value={teacher} onValueChange={setTeacher}>
@@ -108,7 +110,7 @@ export default function ResultsListPage() {
                         return t ? (
                           <div className="rounded-md border border-border-strong bg-popover px-3 py-2 text-xs shadow-lg">
                             <div className="font-semibold">{t.title}</div>
-                            <div className="text-muted-foreground tabular">{t.teacher_name} · {t.completed} attempt{t.completed === 1 ? '' : 's'} · average {t.average_pct}%</div>
+                            <div className="text-muted-foreground tabular">{testTypeName(t)} · {t.teacher_name} · {t.completed} attempt{t.completed === 1 ? '' : 's'} · average {t.average_pct}%</div>
                           </div>
                         ) : null
                       }} />
@@ -136,7 +138,7 @@ export default function ResultsListPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Test</TableHead><TableHead>{allSchools ? 'Teacher · school' : 'Teacher'}</TableHead>
+                <TableHead>Test</TableHead><TableHead>Type</TableHead><TableHead>{allSchools ? 'Teacher · school' : 'Teacher'}</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="text-right">Marks</TableHead>
                 <TableHead className="text-right">Completed</TableHead>
@@ -148,8 +150,9 @@ export default function ResultsListPage() {
                 <TableRow key={t.event_id} className="group">
                   <TableCell>
                     <Link to={t.event_id} className="font-semibold text-accent hover:underline underline-offset-4">{t.title}</Link>
-                    <div className="max-w-64 truncate text-xs text-muted-foreground">{t.mode === 'voice' ? 'Voice assessment · Gurusish Music Platform' : t.mode === 'song' ? 'Song recording' : `${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Guided' : 'Unguided'}`}</div>
+                    {t.mode !== 'voice' && t.mode !== 'song' && <div className="max-w-64 truncate text-xs text-muted-foreground">{`${t.content_name} · ${t.num_questions} questions · ${t.mode === 'guided' ? 'Guided' : 'Unguided'}`}</div>}
                   </TableCell>
+                  <TableCell><TestTypeBadge test={t} /></TableCell>
                   <TableCell>
                     {t.teacher_name}
                     {allSchools && <div className="text-xs text-muted-foreground">{t.school_name || '—'}</div>}
